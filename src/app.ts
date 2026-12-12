@@ -7,7 +7,7 @@ app.use(express.json());
 app.get('/', (_req, res) => {
   res.json({
     success: true,
-    message: 'Smart Agri API is running',
+    message: 'Smart Agri API is running test new deploymnet',
   });
 });
 
