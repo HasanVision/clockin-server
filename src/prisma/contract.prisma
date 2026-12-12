@@ -6,7 +6,7 @@ model User {
   lastName              String
   profileName           String                  @unique
   password              String
-  createdAt             DateTime                @default(now())
+  createdAt             DateTime                @onCreate(now())
   updatedAt             DateTime                @onUpdate(now())
   status                Status                  @default(ACTIVE)
   isTwoFactorEnabled    Boolean                 @default(false)
@@ -38,7 +38,7 @@ model User {
 model DeletedAccount {
   id                           String         @id @onCreate(cuid(2))
   originalUserId               String         @unique
-  deletedAt                    DateTime       @default(now())
+  deletedAt                    DateTime       @onCreate(now())
   scheduledPermanentDeletionAt DateTime?
   deletionReason               String?
   dataRetentionUntil           DateTime?
@@ -65,7 +65,7 @@ model PublicPageEvent {
   latitude         String?
   longitude        String?
   timezone         String?
-  createdAt        DateTime        @default(now())
+  createdAt        DateTime              @onCreate(now())
   visitorSessionId String?
   visitorConsent   VisitorConsent? @relation(fields: [visitorSessionId], references: [visitorSessionId])
 
@@ -86,7 +86,7 @@ model ProfileShiftNotificationSettings {
   breakEndReminderEnabled   Boolean  @default(true)
   vibrateEnabled            Boolean  @default(true)
   soundEnabled              Boolean  @default(true)
-  createdAt                 DateTime @default(now())
+  createdAt                 DateTime @onCreate(now())
   updatedAt                 DateTime @onUpdate(now())
   profile                   Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
 
@@ -99,7 +99,7 @@ model Country {
   name          String         @unique
   currencyCode  Currency
   isActive      Boolean        @default(true)
-  createdAt     DateTime       @default(now())
+  createdAt     DateTime       @onCreate(now())
   updatedAt     DateTime       @onUpdate(now())
   branches      Branch[]
   businesses    Business[]
@@ -123,7 +123,7 @@ model Business {
   isActive             Boolean
   isSelfEmployed       Boolean
   industryId           String?
-  createdAt            DateTime              @default(now())
+  createdAt            DateTime              @onCreate(now())
   updatedAt            DateTime              @onUpdate(now())
   currencyCode         Currency              @default(USD)
   currencyLockedAt     DateTime?
@@ -149,7 +149,7 @@ model Branch {
   phone                    String?
   email                    String?
   website                  String?
-  createdAt                DateTime                   @default(now())
+  createdAt                DateTime                   @onCreate(now())
   updatedAt                DateTime                   @onUpdate(now())
   businessHours            Json?
   taxId                    String?
@@ -186,7 +186,7 @@ model Employee {
   id                       String                     @id @onCreate(cuid(2))
   branchId                 String
   profileId                String                     @unique
-  createdAt                DateTime                   @default(now())
+  createdAt                DateTime                   @onCreate(now())
   updatedAt                DateTime                   @onUpdate(now())
   position                 String?
   department               String?
@@ -233,7 +233,7 @@ model SubscriptionPlan {
   description       String?
   includedEmployees Int                    @default(10)
   isActive          Boolean                @default(true)
-  createdAt         DateTime               @default(now())
+  createdAt         DateTime               @onCreate(now())
   updatedAt         DateTime               @onUpdate(now())
   billingCycle      BillingCycle           @default(MONTHLY)
   trialPeriodDays   Int?                   @default(14)
@@ -264,7 +264,7 @@ model BusinessSubscription {
   branchId              String              @unique
   planId                String
   isActive              Boolean             @default(true)
-  currentPeriodStart    DateTime            @default(now())
+  currentPeriodStart    DateTime            @onCreate(now())
   currentPeriodEnd      DateTime
   nextBillingDate       DateTime?
   stripeSubscriptionId  String?
@@ -274,7 +274,7 @@ model BusinessSubscription {
   totalAmount           NumericString(10, 2)
   lastPaymentStatus     PaymentStatus       @default(PENDING)
   lastPaymentDate       DateTime?
-  createdAt             DateTime            @default(now())
+  createdAt             DateTime            @onCreate(now())
   updatedAt             DateTime            @onUpdate(now())
   billingCycle          BillingCycle        @default(MONTHLY)
   trialEndsAt           DateTime?
@@ -302,8 +302,8 @@ model Payment {
   currencyCode    Currency
   status          PaymentStatus        @default(PENDING)
   referenceId     String?              @unique
-  paymentDate     DateTime?            @default(now())
-  createdAt       DateTime             @default(now())
+  paymentDate     DateTime?            @onCreate(now())
+  createdAt       DateTime             @onCreate(now())
   updatedAt       DateTime             @onUpdate(now())
   failureReason   String?
   refundAmount                NumericString(10, 2)?
@@ -321,7 +321,7 @@ model StripeCustomer {
   userId        String
   branchId      String          @unique
   customerId    String          @unique
-  createdAt     DateTime        @default(now())
+  createdAt     DateTime        @onCreate(now())
   PaymentMethod PaymentMethod[]
   branch        Branch          @relation(fields: [branchId], references: [id])
   user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -348,7 +348,7 @@ model PaymentMethod {
   billingAddressCountry    String?        @default("US")
   isDefault                Boolean        @default(false)
   isActive                 Boolean        @default(true)
-  createdAt                DateTime       @default(now())
+  createdAt                DateTime       @onCreate(now())
   updatedAt                DateTime       @onUpdate(now())
   payments                 Payment[]
   branch                   Branch         @relation(fields: [branchId], references: [id], onDelete: Cascade)
@@ -364,13 +364,13 @@ model Invoice {
   id              String               @id @onCreate(cuid(2))
   subscriptionId  String
   invoiceNumber   String               @unique
-  issueDate       DateTime             @default(now())
+  issueDate       DateTime             @onCreate(now())
   stripeInvoiceId String?              @unique
   dueDate         DateTime
   totalAmount    NumericString(10, 2)
   status          InvoiceStatus        @default(PENDING)
   pdfUrl          String?
-  createdAt       DateTime             @default(now())
+  createdAt       DateTime             @onCreate(now())
   updatedAt       DateTime             @onUpdate(now())
   subtotalAmount  NumericString(10, 2)
   taxAmount       NumericString(10, 2)          @default(0) 
@@ -394,7 +394,7 @@ model SubscriptionUsage {
   branchesUsed    Int
   storageUsedMB   Int
   featuresUsed    Json?
-  createdAt       DateTime             @default(now())
+  createdAt       DateTime             @onCreate(now())
   subscription    BusinessSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
 
   @@unique([subscriptionId, month])
@@ -414,7 +414,7 @@ model UserEmail {
 
 model PublicContact {
   id                     String            @id @onCreate(cuid(2))
-  createdAt              DateTime          @default(now())
+  createdAt              DateTime          @onCreate(now())
   updatedAt              DateTime          @onUpdate(now())
   firstName              String
   lastName               String
@@ -441,7 +441,7 @@ model PublicContact {
 
 model UserContact {
   id                String            @id @onCreate(cuid(2))
-  createdAt         DateTime          @default(now())
+  createdAt         DateTime          @onCreate(now())
   updatedAt         DateTime          @onUpdate(now())
   profileId         String
   inquiryType       UserInquiryType   @default(GENERAL)
@@ -474,7 +474,7 @@ model ProfileImage {
   fileType   String
   dimensions String?
   checksum   String?
-  uploadedAt DateTime  @default(now())
+  uploadedAt DateTime  @onCreate(now())
   updatedAt  DateTime  @onUpdate(now())
   expiresAt  DateTime?
   isActive   Boolean   @default(true)
@@ -493,7 +493,7 @@ model BusinessLogo {
   fileType   String
   dimensions String?
   checksum   String?
-  uploadedAt DateTime  @default(now())
+  uploadedAt DateTime  @onCreate(now())
   updatedAt  DateTime  @onUpdate(now())
   expiresAt  DateTime?
   isActive   Boolean   @default(true)
@@ -520,11 +520,11 @@ model BranchManager {
   id                           String                         @id @onCreate(cuid(2))
   branchId                     String
   profileId                    String
-  assignedAt                   DateTime                       @default(now())
+  assignedAt                   DateTime                       @onCreate(now())
   isOwner                      Boolean
   managerStatus                BranchManagerStatus            @default(ACTIVE)
   isSelfEmployed               Boolean
-  createdAt                    DateTime                       @default(now())
+  createdAt                    DateTime                       @onCreate(now())
   updatedAt                    DateTime                       @onUpdate(now())
   canceledOn                   DateTime?
   branch                       Branch                         @relation(fields: [branchId], references: [id], onDelete: Cascade)
@@ -551,7 +551,7 @@ model Profile {
   profileName               String
   timezoneId                String?
   locale                    String                            @default("en")
-  createdAt                 DateTime                          @default(now())
+  createdAt                 DateTime                          @onCreate(now())
   updatedAt                 DateTime                          @onUpdate(now())
   isEmployee                Boolean                           @default(false)
   emergencyContactName      String?
@@ -583,9 +583,9 @@ model EmployeeEmploymentType {
   employeeId     String
   employmentType EmploymentType?
   isActive       Boolean
-  startOn        DateTime        @default(now())
+  startOn        DateTime        @onCreate(now())
   endBy          DateTime?
-  createdAt      DateTime        @default(now())
+  createdAt      DateTime        @onCreate(now())
   updatedAt      DateTime        @onUpdate(now())
   employee       Employee        @relation(fields: [employeeId], references: [id], onDelete: Cascade)
 }
@@ -600,7 +600,7 @@ model PaySchedule {
   paymentDay             Int?
   customPattern          String?
   branchId               String
-  createdAt              DateTime                 @default(now())
+  createdAt              DateTime                 @onCreate(now())
   updatedAt              DateTime                 @onUpdate(now())
   employees              Employee[]
   employeePayDataHistory EmployeePayDataHistory[] @relation("NewPaySchedule")
@@ -624,7 +624,7 @@ model PayScheduleHistory {
   changedByEmployeeId String?
   changeType          ChangeType
   changesJson         Json?
-  createdAt           DateTime          @default(now())
+  createdAt           DateTime          @onCreate(now())
   changedByProfile    Profile           @relation(fields: [changedByProfileId], references: [id], onDelete: Cascade)
   paySchedule         PaySchedule       @relation(fields: [payScheduleId], references: [id], onDelete: Cascade)
 
@@ -641,7 +641,7 @@ model ShiftTemplate {
   shiftName             String
   description           String?
   isActive              Boolean                 @default(true)
-  createdAt             DateTime                @default(now())
+  createdAt             DateTime                @onCreate(now())
   updatedAt             DateTime                @onUpdate(now())
   employeeShiftTemplate EmployeeShiftTemplate[]
   shiftTemplatedays     ShiftDayTemplate[]
@@ -657,8 +657,8 @@ model ShiftDayTemplate {
   weekdayId             String
   startTime             DateTime
   endTime               DateTime
-  createdAt             DateTime                @default(now())
-  updatedAt             DateTime                @default(now())
+  createdAt             DateTime                @onCreate(now())
+  updatedAt             DateTime                @onCreate(now())
   isEndNextDay          Boolean                 @default(false)
   version               Int                     @default(1)
   isActive              Boolean                 @default(true)
@@ -681,7 +681,7 @@ model ShiftBreakTemplate {
   startTime          DateTime
   endTime            DateTime
   isEndNextDay       Boolean          @default(false)
-  createdAt          DateTime         @default(now())
+  createdAt          DateTime         @onCreate(now())
   updatedAt          DateTime         @onUpdate(now())
   isActive           Boolean          @default(true)
   archivedAt         DateTime?
@@ -705,7 +705,7 @@ model EmployeeShiftTemplate {
   shiftTemplateId               String
   isActive                      Boolean
   canceledOn                    DateTime?
-  createdAt                     DateTime                        @default(now())
+  createdAt                     DateTime                        @onCreate(now())
   updatedAt                     DateTime                        @onUpdate(now())
   effectiveDate                 DateTime
   scheduleTypeEnum              ScheduleTypeEnum
@@ -721,20 +721,21 @@ model EmployeeShiftLocationSettings {
   weekDayId               String
   settingsLocationType    LocationTypeEnum
   isActive                Boolean
-  createdAt               DateTime              @default(now())
-  updatedAt               DateTime              @default(now()) @onUpdate(now())
+  createdAt               DateTime              @onCreate(now())
+  updatedAt               DateTime              @onCreate(now()) @onUpdate(now())
   EmployeeShiftTemplate   EmployeeShiftTemplate @relation(fields: [employeeShiftTemplateId], references: [id], onDelete: Cascade)
   weekDay                 Weekday               @relation(fields: [weekDayId], references: [id])
 
   @@unique([employeeShiftTemplateId, weekDayId])
-  @@index([settingsLocationType, weekDayId])
+    @@index([settingsLocationType, weekDayId], name: "emp_shift_loc_type_day_idx")
+
 }
 
 model Timezone {
   id        String    @id @onCreate(cuid(2))
   name      String    @unique
   regions   String[]
-  createdAt DateTime  @default(now())
+  createdAt DateTime  @onCreate(now())
   updatedAt DateTime  @onUpdate(now())
   branches  Branch[]
   profiles  Profile[]
@@ -746,7 +747,7 @@ model EmployeeShiftTemplateHistory {
   employeeShiftTemplateId String
   reason                  String?
   notes                   String?
-  createdAt               DateTime              @default(now())
+  createdAt               DateTime              @onCreate(now())
   updatedAt               DateTime              @onUpdate(now())
   employeeShiftTemplate   EmployeeShiftTemplate @relation(fields: [employeeShiftTemplateId], references: [id], onDelete: Cascade)
   manager                 BranchManager         @relation(fields: [managerId], references: [id], onDelete: Cascade)
@@ -773,7 +774,7 @@ model Payroll {
   totalDeductions  Float              @default(0)
   netPay           Float              @default(0)
   notes            String?
-  createdAt        DateTime           @default(now())
+  createdAt        DateTime           @onCreate(now())
   updatedAt        DateTime           @onUpdate(now())
   payDateId        String
   employeeId       String
@@ -796,7 +797,7 @@ model PayrollBonus {
   name        String
   amount      Float
   description String?
-  createdAt   DateTime  @default(now())
+  createdAt   DateTime  @onCreate(now())
   updatedAt   DateTime  @onUpdate(now())
   employee    Employee  @relation(fields: [employeeId], references: [id])
   payroll     Payroll   @relation(fields: [payrollId], references: [id], onDelete: Cascade)
@@ -814,7 +815,7 @@ model PayrollDeduction {
   name        String
   amount      Float
   description String?
-  createdAt   DateTime      @default(now())
+  createdAt   DateTime      @onCreate(now())
   updatedAt   DateTime      @onUpdate(now())
   employee    Employee      @relation(fields: [employeeId], references: [id])
   payroll     Payroll       @relation(fields: [payrollId], references: [id], onDelete: Cascade)
@@ -830,7 +831,7 @@ model EmployeePayDataHistory {
   canceledOn       DateTime?
   newCycle         CompensationCycle?
   wageSystem       WageSystem
-  changedAt        DateTime           @default(now())
+  changedAt        DateTime           @onCreate(now())
   changedBy        String?
   reason           String?
   payDataId        String
@@ -847,7 +848,7 @@ model EmployeePayDataHistory {
   effectiveDate    DateTime?
   changeType       String?
   notes            String?
-  createdAt        DateTime           @default(now())
+  createdAt        DateTime           @onCreate(now())
   updatedAt        DateTime           @onUpdate(now())
   newPayScheduleId String?
   employee         Employee           @relation(fields: [employeeId], references: [id], onDelete: Cascade)
@@ -868,7 +869,7 @@ model EmployeePayData {
   initialWeeklyHours     Float?
   monthlySalaray         Float?
   wageSystem             WageSystem
-  createdAt              DateTime                 @default(now())
+  createdAt              DateTime                 @onCreate(now())
   updatedAt              DateTime                 @onUpdate(now())
   Currency               Currency
   ActualShift            ActualShift[]
@@ -885,9 +886,9 @@ model EmployeeBiometric {
   provider       BiometricProvider
   providerUserId String?
   templateRef    String?
-  enrolledAt     DateTime          @default(now())
+  enrolledAt     DateTime          @onCreate(now())
   canceledOn     DateTime?
-  createdAt      DateTime          @default(now())
+  createdAt      DateTime          @onCreate(now())
   updatedAt      DateTime          @onUpdate(now())
   BiometricLog   BiometricLog[]
   employee       Employee          @relation(fields: [employeeId], references: [id], onDelete: Cascade)
@@ -903,7 +904,7 @@ model BiometricLog {
   deviceId            String?
   ipAddress           String?
   userAgent           String?
-  createdAt           DateTime           @default(now())
+  createdAt           DateTime           @onCreate(now())
   actualShift         ActualShift?       @relation(fields: [actualShiftId], references: [id])
   biometric           EmployeeBiometric? @relation(fields: [employeeBiometricId], references: [id])
   employee            Employee           @relation(fields: [employeeId], references: [id], onDelete: Cascade)
@@ -917,8 +918,8 @@ model Incident {
   severity         SeverityLevel @default(MEDIUM)
   reporterId       String
   employeeId       String?
-  occurredAt       DateTime      @default(now())
-  reportedAt       DateTime      @default(now())
+  occurredAt       DateTime      @onCreate(now())
+  reportedAt       DateTime      @onCreate(now())
   resolvedAt       DateTime?
   actionTaken      String?
   followUpRequired Boolean       @default(false)
@@ -948,7 +949,7 @@ model PerformanceReview {
   developmentPlan     String?
   promotionReadiness  PromotionReadiness?
   isConfidential      Boolean             @default(true)
-  createdAt           DateTime            @default(now())
+  createdAt           DateTime            @onCreate(now())
   updatedAt           DateTime            @onUpdate(now())
   performanceGoals    PerformanceGoal[]
   employee            Employee            @relation(fields: [employeeId], references: [id], onDelete: Cascade)
@@ -988,7 +989,7 @@ model ReviewComment {
   authorId  String
   comment   String
   isPrivate Boolean           @default(false)
-  createdAt DateTime          @default(now())
+  createdAt DateTime          @onCreate(now())
   manager   BranchManager     @relation(fields: [authorId], references: [id])
   review    PerformanceReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
 }
@@ -1004,7 +1005,7 @@ model TimeOffRequest {
   hours           Float?
   reason          String?
   notes           String?
-  requestedAt     DateTime            @default(now())
+  requestedAt     DateTime            @onCreate(now())
   approvedAt      DateTime?
   approvedBy      String?
   deniedAt        DateTime?
@@ -1030,7 +1031,7 @@ model TimeOffAttachment {
   fileName    String
   fileUrl     String
   fileType    String
-  uploadedAt  DateTime       @default(now())
+  uploadedAt  DateTime       @onCreate(now())
   description String?
   request     TimeOffRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
 
@@ -1050,7 +1051,7 @@ model EmployeeDocument {
   isVerified     Boolean              @default(false)
   isConfidential Boolean              @default(true)
   expiryDate     DateTime?
-  uploadedAt     DateTime             @default(now())
+  uploadedAt     DateTime             @onCreate(now())
   verifiedAt     DateTime?
   verifiedBy     String?
   version        String?              @default("1.0")
@@ -1079,7 +1080,7 @@ model EmployeeEmploymentStatus {
   branchId           String
   isActive           Boolean
   reason             String?
-  createdAt          DateTime         @default(now())
+  createdAt          DateTime         @onCreate(now())
   updatedAt          DateTime?        @onUpdate(now())
   updatedByManagerId String?
   branch             Branch           @relation(fields: [branchId], references: [id], onDelete: Cascade)
@@ -1093,7 +1094,7 @@ model BusinessType {
   description          String
   liabilityDescription String
   taxationDescription  String?
-  createdAt            DateTime               @default(now())
+  createdAt            DateTime               @onCreate(now())
   updatedAt            DateTime               @onUpdate(now())
   businessBusinessType BusinessBusinessType[]
 }
@@ -1102,7 +1103,7 @@ model BusinessBusinessType {
   id             String       @id @onCreate(cuid(2))
   businessId     String       @unique
   businessTypeId String
-  createdAt      DateTime     @default(now())
+  createdAt      DateTime     @onCreate(now())
   updatedAt      DateTime     @onUpdate(now())
   business       Business     @relation(fields: [businessId], references: [id])
   businessType   BusinessType @relation(fields: [businessTypeId], references: [id])
@@ -1131,8 +1132,8 @@ model EmployeeInvitationToken {
   branchId  String
   status    InvitationTokensStatus @default(PENDING)
  expiresAt TimestamptzJsDate(6)
-  createdAt TimestamptzJsDate(6) @default(now())
-  updatedAt TimestamptzJsDate(6) @default(now())
+  createdAt TimestamptzJsDate(6) @onCreate(now())
+  updatedAt TimestamptzJsDate(6) @onCreate(now())
   branch    Branch                 @relation(fields: [branchId], references: [id], onDelete: Cascade)
   manager   BranchManager          @relation(fields: [managerId], references: [id], onDelete: Cascade)
 }
@@ -1144,7 +1145,7 @@ model BusToken {
   tokenType BusTokenType
   userId    String?
    expiresAt TimestamptzJsDate(6)
-  createdAt DateTime     @default(now())
+  createdAt DateTime     @onCreate(now())
   updatedAt DateTime     @onUpdate(now())
 }
 
@@ -1164,7 +1165,7 @@ model BusIpInfo {
   latitude     Float
   longitude    Float
   inEu         Boolean?
-  createdAt    DateTime @default(now())
+  createdAt    DateTime @onCreate(now())
   updatedAt    DateTime @onUpdate(now())
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -1181,8 +1182,8 @@ model ActualBreak {
   endBreakTime        DateTime?
   progressStatus      enum_progress_status
   breakName           String
-  createdAt           DateTime             @default(now())
-  updatedAt           DateTime             @default(now())
+  createdAt           DateTime             @onCreate(now())
+  updatedAt           DateTime             @onCreate(now())
   breakNote           String?
   actualShift         ActualShift          @relation(fields: [actualShiftId], references: [id], onDelete: Cascade)
   breakTemplate       ShiftBreakTemplate?  @relation(fields: [breakTemplateId], references: [id])
@@ -1207,7 +1208,7 @@ model ActualShift {
   status                    enum_progress_status
   shiftType                 enum_shifts_shiftType      @default(regular)
   profileId                 String
-  createdAt                 DateTime                   @default(now())
+  createdAt                 DateTime                   @onCreate(now())
   updatedAt                 DateTime                   @onUpdate(now())
   overTimeRuleId            String?
   ISOWeekNumber             Int
@@ -1238,7 +1239,7 @@ model ActualShiftManagerAction {
    previousEndTime TimestamptzJsDate(6)?
   newEndTime      TimestamptzJsDate(6)?
 
-  createdAt       DateTime                     @default(now())
+  createdAt       DateTime                     @onCreate(now())
   actualShift     ActualShift                  @relation(fields: [actualShiftId], references: [id], onDelete: Cascade)
 
   @@index([actualShiftId])
@@ -1253,8 +1254,8 @@ model ActualShiftLocation {
   deviceType    String?
   actionType    ActualShiftActionType
   accuracy      Float?
-  timestamp     TimestamptzJsDate(6) @default(now())
-  createdAt     DateTime              @default(now())
+  timestamp     TimestamptzJsDate(6) @onCreate(now())
+  createdAt     DateTime              @onCreate(now())
   actualShift   ActualShift           @relation(fields: [actualShiftId], references: [id], onDelete: Cascade)
 
   @@index([actualShiftId])
@@ -1279,7 +1280,7 @@ model ShiftEditRequest {
   adjustedEndTime        DateTime?
   originalShiftStartTime DateTime
   originalShiftEndTime   DateTime
-  createdAt              DateTime                @default(now())
+  createdAt              DateTime                @onCreate(now())
   updatedAt              DateTime                @onUpdate(now())
   ShiftEditBreakDispute  ShiftEditBreakDispute[]
   actualShift            ActualShift             @relation(fields: [actualShiftId], references: [id], onDelete: Cascade)
@@ -1300,7 +1301,7 @@ model ShiftEditBreakDispute {
   disputedEnd   DateTime?
   adjustedStart DateTime?
   adjustedEnd   DateTime?
-  createdAt     DateTime         @default(now())
+  createdAt     DateTime         @onCreate(now())
   updatedAt     DateTime         @onUpdate(now())
   shiftEdit     ShiftEditRequest @relation(fields: [shiftEditId], references: [id], onDelete: Cascade)
 
@@ -1316,7 +1317,7 @@ model ShiftAttendanceAction {
   estimatedArrivalTime  DateTime?
   note                  String
   shiftTemplateDayId    String
-  createdAt             DateTime              @default(now())
+  createdAt             DateTime              @onCreate(now())
   acknowledgementStatus AcknowledgementStatus
   attendanceAction      AttendanceAction
   employee              Employee              @relation(fields: [employeeId], references: [id], onDelete: Cascade)
@@ -1333,7 +1334,7 @@ model OvertimeRule {
   overtimeMultiplier   Float         @default(1.5)
   doubleTimeMultiplier Float         @default(2.0)
   holidayMultiplier    Float         @default(1.5)
-  createdAt            DateTime      @default(now())
+  createdAt            DateTime      @onCreate(now())
   updatedAt            DateTime      @onUpdate(now())
   ActualShift          ActualShift[]
   branch               Branch        @relation(fields: [branchId], references: [id], onDelete: Cascade)
@@ -1347,7 +1348,7 @@ model PayDate {
   endsOn          DateTime
   status          PayDateStatus   @default(FUTURE)
   canceledOn      DateTime?
-  createdAt       DateTime        @default(now())
+  createdAt       DateTime        @onCreate(now())
   updatedAt       DateTime        @onUpdate(now())
   payDataId       String
   processedDate   DateTime?
@@ -1364,7 +1365,7 @@ model UserPreference {
   id                Int      @id @default(autoincrement())
   userId            String   @unique
   selectedProfileId String   @unique
-  createdAt         DateTime @default(now())
+  createdAt         DateTime @onCreate(now())
   updatedAt         DateTime @onUpdate(now())
   profile           Profile  @relation(fields: [selectedProfileId], references: [id], onDelete: Cascade)
   user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1404,7 +1405,7 @@ model BranchAddress {
   bboxNorth     Float?
   bboxWest      Float?
   bboxEast      Float?
-  createdAt     DateTime    @default(now())
+  createdAt     DateTime    @onCreate(now())
   updatedAt     DateTime    @onUpdate(now())
   isActive      Boolean     @default(true)
   branchId      String
@@ -1429,7 +1430,7 @@ model BillingAddress {
   countryCode   CountryCode
   invoiceFormat String?
   paymentTerms  Int?
-  createdAt     DateTime    @default(now())
+  createdAt     DateTime    @onCreate(now())
   updatedAt     DateTime    @onUpdate(now())
   isActive      Boolean     @default(true)
   branchId      String
@@ -1451,7 +1452,7 @@ model RateLimit {
   userId            String?
   rateLimitableId   Int
   rateLimitableType String
-  createdAt         DateTime @default(now())
+  createdAt         DateTime @onCreate(now())
   updatedAt         DateTime @onUpdate(now())
 
   @@unique([ipAddress, endPoint], map: "rate_limit_ip_address_end_point")
@@ -1462,7 +1463,7 @@ model Session {
   sid       String   @unique
   data      String
   expiresAt DateTime
-  createdAt DateTime @default(now())
+  createdAt DateTime @onCreate(now())
   updatedAt DateTime @onUpdate(now())
 }
 
@@ -1474,7 +1475,7 @@ model Notification {
   scheduledAt             DateTime?
   metadata                Json?
   deliveredAt             DateTime?
-  createdAt               DateTime                @default(now())
+  createdAt               DateTime                @onCreate(now())
   updatedAt               DateTime                @onUpdate(now())
   notification_recipients NotificationRecipient[]
 }
@@ -1487,7 +1488,7 @@ model NotificationRecipient {
   token          String
   readAt         DateTime?
   actionTaken    String?
-  createdAt      DateTime     @default(now())
+  createdAt      DateTime     @onCreate(now())
   updatedAt      DateTime     @onUpdate(now())
   notification   Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
   recipient      User         @relation(fields: [recipientId], references: [id], onDelete: Cascade)
@@ -1505,7 +1506,7 @@ model ShiftOverrides {
     startTime       TimeString(6)?
   endTime         TimeString(6)?
 
-  createdAt       DateTime      @default(now())
+  createdAt       DateTime      @onCreate(now())
   updatedAt       DateTime      @onUpdate(now())
   shiftTemplate   ShiftTemplate @relation(fields: [shiftTemplateId], references: [id], onDelete: Cascade)
 }
@@ -1518,7 +1519,7 @@ model Holiday {
   province      String?
   description   String?
   holidayType   String?
-  createdAt     DateTime?            @default(now())
+  createdAt     DateTime?            @onCreate(now())
   updatedAt     DateTime?            @onUpdate(now())
   isActive      Boolean              @default(true)
   BranchHoliday BranchHoliday[]
@@ -1535,7 +1536,7 @@ model HolidayTranslation {
   holidayId      String
   languageCode   String
   translatedName String
-  createdAt      DateTime @default(now())
+  createdAt      DateTime @onCreate(now())
   updatedAt      DateTime @onUpdate(now())
   holiday        Holiday  @relation(fields: [holidayId], references: [id], onDelete: Cascade)
 
@@ -1550,7 +1551,7 @@ model BranchHoliday {
   holidayId   String?
   date        DateTime
   name        String
-  createdAt   DateTime      @default(now())
+  createdAt   DateTime      @onCreate(now())
   updateAt    DateTime      @onUpdate(now())
   isActive    Boolean
   ActualShift ActualShift[]
@@ -1570,7 +1571,7 @@ model VisitorConsent {
   functionalCookies Boolean           @default(true)
   consentVersion    String
   consentMethod     String
-  acceptedAt        DateTime          @default(now())
+  acceptedAt        DateTime          @onCreate(now())
   updatedAt         DateTime          @onUpdate(now())
   expiresAt         DateTime?
   publicPageEvents  PublicPageEvent[]
@@ -1599,7 +1600,7 @@ model VisitorGeo {
   isBot        Boolean?
   botPattern   String?
   userAgent    String?
-  createdAt    DateTime @default(now())
+  createdAt    DateTime @onCreate(now())
   updatedAt    DateTime @onUpdate(now())
   botDetails   Json?
 
@@ -1631,7 +1632,7 @@ model AuditLog {
   metadata    Json?
   riskScore   Int?      @default(0)
   status      String?
-  createdAt   DateTime  @default(now())
+  createdAt   DateTime  @onCreate(now())
   expiresAt   DateTime?
   userId      String?
   profileId   String?
@@ -1652,7 +1653,7 @@ model AuditLog {
 model OnboardingState {
   id                     String    @id @onCreate(cuid(2))
   profileId              String    @unique
-  firstSeenAt            DateTime  @default(now())
+  firstSeenAt            DateTime  @onCreate(now())
   lastSeenAt             DateTime  @onUpdate(now())
   loginCount             Int       @default(0)
   setupBannerDismissedAt DateTime?
@@ -1667,8 +1668,8 @@ model Device {
   type      String?
   os        String?
   model     String?
-  firstSeen DateTime   @default(now())
-  lastSeen  DateTime   @default(now())
+  firstSeen DateTime   @onCreate(now())
+  lastSeen  DateTime   @onCreate(now())
   isTrusted Boolean    @default(false)
   riskScore Int?       @default(0)
   userId    String?
@@ -1685,8 +1686,8 @@ model CurrencyConfig {
   precision  Int        @default(2)
   locale     String
   isActive   Boolean    @default(true)
-  createdAt  DateTime   @default(now())
-  updatedAt  DateTime   @default(now()) @onUpdate(now())
+  createdAt  DateTime   @onCreate(now())
+  updatedAt  DateTime   @onCreate(now()) @onUpdate(now())
   businesses Business[]
   countries  Country[]
 
@@ -1700,7 +1701,7 @@ model Contact {
   firstName    String?
   lastName     String?
   phone        String?
-  createdAt    DateTime      @default(now())
+  createdAt    DateTime      @onCreate(now())
   updatedAt    DateTime      @onUpdate(now())
   customFields Json?
   userId       String
@@ -1720,7 +1721,7 @@ model MailingList {
   id          String         @id @onCreate(cuid(2))
   name        String
   description String?
-  createdAt   DateTime       @default(now())
+  createdAt   DateTime       @onCreate(now())
   updatedAt   DateTime       @onUpdate(now())
   userId      String
   campaigns   CampaignList[]
@@ -1733,7 +1734,7 @@ model MailingList {
 
 model ContactList {
   id        String      @id @onCreate(cuid(2))
-  createdAt DateTime    @default(now())
+  createdAt DateTime    @onCreate(now())
   contactId String
   listId    String
   contact   Contact     @relation(fields: [contactId], references: [id], onDelete: Cascade)
@@ -1751,7 +1752,7 @@ model Template {
   content   String
   type      TemplateType @default(HTML)
   isDefault Boolean      @default(false)
-  createdAt DateTime     @default(now())
+  createdAt DateTime     @onCreate(now())
   updatedAt DateTime     @onUpdate(now())
   variables Json?
   userId    String
@@ -1770,7 +1771,7 @@ model Campaign {
   status             CampaignStatus @default(DRAFT)
   scheduledAt        DateTime?
   sentAt             DateTime?
-  createdAt          DateTime       @default(now())
+  createdAt          DateTime       @onCreate(now())
   updatedAt          DateTime       @onUpdate(now())
   fromName           String?
   fromEmail          String?
@@ -1799,7 +1800,7 @@ model Campaign {
 
 model CampaignList {
   id         String      @id @onCreate(cuid(2))
-  createdAt  DateTime    @default(now())
+  createdAt  DateTime    @onCreate(now())
   campaignId String
   listId     String
   campaign   Campaign    @relation(fields: [campaignId], references: [id], onDelete: Cascade)
@@ -1813,7 +1814,7 @@ model CampaignList {
 model Send {
   id          String       @id @onCreate(cuid(2))
   status      SendStatus   @default(PENDING)
-  createdAt   DateTime     @default(now())
+  createdAt   DateTime     @onCreate(now())
   updatedAt   DateTime     @onUpdate(now())
   messageId   String?
   error       String?
@@ -1837,7 +1838,7 @@ model Open {
   id         String   @id @onCreate(cuid(2))
   ipAddress  String?
   userAgent  String?
-  createdAt  DateTime @default(now())
+  createdAt  DateTime @onCreate(now())
   userId     String
   contactId  String
   campaignId String
@@ -1856,7 +1857,7 @@ model Click {
   url        String
   ipAddress  String?
   userAgent  String?
-  createdAt  DateTime @default(now())
+  createdAt  DateTime @onCreate(now())
   userId     String
   contactId  String
   campaignId String
@@ -1874,7 +1875,7 @@ model Bounce {
   id         String     @id @onCreate(cuid(2))
   type       BounceType
   message    String
-  createdAt  DateTime   @default(now())
+  createdAt  DateTime   @onCreate(now())
   userId     String
   contactId  String
   campaignId String
@@ -1890,7 +1891,7 @@ model Bounce {
 model Unsubscribe {
   id         String   @id @onCreate(cuid(2))
   reason     String?
-  createdAt  DateTime @default(now())
+  createdAt  DateTime @onCreate(now())
   userId     String
   contactId  String
   campaignId String
