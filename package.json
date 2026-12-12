@@ -8,19 +8,27 @@
   "type": "module",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-     "dev": "tsx watch src/server.ts",
-
+    "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",
-
-    "build": "tsc"
+    "build": "tsc",
+    "contract:emit": "prisma contract emit"
   },
   "dependencies": {
+    "@prisma/orm-family-sql": "^8.0.0-rc.28",
+    "@prisma/orm-framework": "^8.0.0-rc.28",
+    "@prisma/orm-postgres": "^8.0.0-rc.28",
+    "@prisma/orm-target-postgres": "^8.0.0-rc.28",
+    "@prisma/orm-toolchain": "^8.0.0-rc.28",
+    "@types/pg": "^8.23.1",
     "dotenv": "^17.4.2",
-    "express": "^5.2.1"
+    "express": "^5.2.1",
+    "pg": "^8.23.1",
+    "temporal-polyfill": "^1.0.9"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "^26.1.1",
+    "prisma": "^8.0.0-rc.43",
     "tsx": "^4.23.1",
     "typescript": "^7.0.2"
   }

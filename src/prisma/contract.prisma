@@ -1,0 +1,2756 @@
+// use prisma-8
+
+model User {
+  id String @id @onCreate(cuid(2))
+  firstName             String
+  lastName              String
+  profileName           String                  @unique
+  password              String
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @onUpdate(now())
+  status                Status                  @default(ACTIVE)
+  isTwoFactorEnabled    Boolean                 @default(false)
+  accountType           AccountType
+  isBusiness            Boolean
+  theme                 Theme                   @default(DARK)
+  AuditLog              AuditLog[]
+  bus_ip_infos          BusIpInfo[]
+  business              Business[]
+  deletedAccount        DeletedAccount?
+  Device                Device[]
+  NotificationRecipient NotificationRecipient[]
+  profile               Profile[]
+  StripeCustomer        StripeCustomer[]
+  twoFactorConfirmation TwoFactorConfirmation?
+  UserEmail             UserEmail[]
+  UserPreference        UserPreference?
+  bounces               Bounce[]
+  campaigns             Campaign[]
+  clicks                Click[]
+  contacts              Contact[]
+  mailingLists          MailingList[]
+  opens                 Open[]
+  sends                 Send[]
+  templates             Template[]
+  unsubscribes          Unsubscribe[]
+}
+
+model DeletedAccount {
+  id                           String         @id @onCreate(cuid(2))
+  originalUserId               String         @unique
+  deletedAt                    DateTime       @default(now())
+  scheduledPermanentDeletionAt DateTime?
+  deletionReason               String?
+  dataRetentionUntil           DateTime?
+  status                       DeletionStatus @default(PENDING)
+  originalEmails               Json?
+  user                         User           @relation(fields: [originalUserId], references: [id], onDelete: Cascade)
+
+  @@index([scheduledPermanentDeletionAt])
+  @@index([status])
+}
+
+model PublicPageEvent {
+  id               String          @id @onCreate(cuid(2))
+  event            String
+  path             String?
+  source           String?
+  referrer         String?
+  userAgent        String?
+  ip               String?
+  country          String?
+  region           String?
+  city             String?
+  continent        String?
+  latitude         String?
+  longitude        String?
+  timezone         String?
+  createdAt        DateTime        @default(now())
+  visitorSessionId String?
+  visitorConsent   VisitorConsent? @relation(fields: [visitorSessionId], references: [visitorSessionId])
+
+  @@index([event])
+  @@index([source])
+  @@index([createdAt])
+  @@index([country])
+  @@index([event, country])
+}
+
+model ProfileShiftNotificationSettings {
+  id                        String   @id @onCreate(cuid(2))
+  profileId                 String   @unique
+  workRemindersEnabled      Boolean  @default(true)
+  shiftStartReminderEnabled Boolean  @default(true)
+  shiftEndReminderEnabled   Boolean  @default(true)
+  breakStartReminderEnabled Boolean  @default(true)
+  breakEndReminderEnabled   Boolean  @default(true)
+  vibrateEnabled            Boolean  @default(true)
+  soundEnabled              Boolean  @default(true)
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @onUpdate(now())
+  profile                   Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId])
+}
+
+model Country {
+  id            String         @id @onCreate(cuid(2))
+  code          CountryCode    @unique
+  name          String         @unique
+  currencyCode  Currency
+  isActive      Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @onUpdate(now())
+  branches      Branch[]
+  businesses    Business[]
+  currency      CurrencyConfig @relation(fields: [currencyCode], references: [code])
+  countryPrices CountryPrice[]
+
+  @@index([code])
+  @@index([isActive])
+  @@index([currencyCode])
+}
+
+model Business {
+  id                   String                @id @onCreate(cuid(2))
+  userId               String
+  profileId            String?
+  businessName         String?
+  registrationNo       String?
+  businessDescription  String?
+  dateOfRegistration   String?
+  isCompleted          Boolean               @default(false)
+  isActive             Boolean
+  isSelfEmployed       Boolean
+  industryId           String?
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @onUpdate(now())
+  currencyCode         Currency              @default(USD)
+  currencyLockedAt     DateTime?
+  countryCode          CountryCode           @default(US)
+  AuditLog             AuditLog[]
+  Branches             Branch[]
+  country              Country               @relation(fields: [countryCode], references: [code])
+  currency             CurrencyConfig        @relation(fields: [currencyCode], references: [code])
+  industry             Industry?             @relation(fields: [industryId], references: [id], onDelete: Cascade)
+  Profile              Profile?              @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  user                 User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessBusinessType BusinessBusinessType?
+  businessLogo         BusinessLogo[]
+}
+
+model Branch {
+  id                       String                     @id @onCreate(cuid(2))
+  name                     String
+  branchCode               String?
+  description              String?
+  isPrimary                Boolean                    @default(true)
+  businessId               String
+  phone                    String?
+  email                    String?
+  website                  String?
+  createdAt                DateTime                   @default(now())
+  updatedAt                DateTime                   @onUpdate(now())
+  businessHours            Json?
+  taxId                    String?
+  registrationNumber       String?
+  timezoneId               String?
+  status                   BranchStatus               @default(ACTIVE)
+  branchaddressId          String?
+  countryCode              CountryCode                @default(US)
+  billingAddresses         BillingAddress[]
+  business                 Business                   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  country                  Country                    @relation(fields: [countryCode], references: [code])
+  timezone                 Timezone?                  @relation(fields: [timezoneId], references: [id])
+  branchaddress            BranchAddress[]
+  BranchHoliday            BranchHoliday[]
+  branchManagers           BranchManager[]
+  BranchWeekend            BranchWeekend[]
+  BusinessSubscription     BusinessSubscription?
+  employee                 Employee[]
+  EmployeeEmploymentStatus EmployeeEmploymentStatus[]
+  InvitationToken          EmployeeInvitationToken[]
+  OvertimeRule             OvertimeRule[]
+  PaySchedule              PaySchedule[]
+  PaymentMethod            PaymentMethod[]
+  business_shifts          ShiftTemplate[]
+  StripeCustomer           StripeCustomer?
+
+  @@index([businessId, name])
+  @@index([status])
+  @@index([isPrimary])
+  @@index([countryCode])
+}
+
+model Employee {
+  id                       String                     @id @onCreate(cuid(2))
+  branchId                 String
+  profileId                String                     @unique
+  createdAt                DateTime                   @default(now())
+  updatedAt                DateTime                   @onUpdate(now())
+  position                 String?
+  department               String?
+  employmentNo             String?
+  jobTitle                 String?
+  workEmail                String?                    @unique
+  workPhone                String?
+  extension                String?
+  isActive                 Boolean                    @default(true)
+  lastPromotion            DateTime?
+  nextReview               DateTime?
+  payScheduleId            String?
+  taxId                    String?
+  socialSecurity           String?                    @unique
+  ActualShift              ActualShift[]
+  biometricLogs            BiometricLog[]
+  branch                   Branch                     @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  paySchedule              PaySchedule?               @relation(fields: [payScheduleId], references: [id], onDelete: Cascade)
+  profile                  Profile                    @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  employeeBiometrics       EmployeeBiometric[]
+  documents                EmployeeDocument[]
+  EmployeeEmploymentStatus EmployeeEmploymentStatus[]
+  EmployeeEmploymentType   EmployeeEmploymentType[]
+  payData                  EmployeePayData[]
+  employeePayDataHistory   EmployeePayDataHistory[]
+  EmployeeShiftTemplate    EmployeeShiftTemplate[]
+
+  Incident                 Incident[]
+  payDates                 PayDate[]
+  payroll                  Payroll[]
+  payrollBonus             PayrollBonus[]
+  payrollDeduction         PayrollDeduction[]
+  performanceReviews       PerformanceReview[]
+  shiftAttendanceAction    ShiftAttendanceAction[]
+  timeOffRequests          TimeOffRequest[]
+  // branchManager            BranchManager[]            @relation("BranchManagerToEmployee")
+branchManager BranchManagerEmployee[]
+  @@index([branchId])
+}
+
+model SubscriptionPlan {
+  id                String                 @id @onCreate(cuid(2))
+  name              String                 @unique
+  description       String?
+  includedEmployees Int                    @default(10)
+  isActive          Boolean                @default(true)
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @onUpdate(now())
+  billingCycle      BillingCycle           @default(MONTHLY)
+  trialPeriodDays   Int?                   @default(14)
+  features          Json?
+  maxBranches       Int?
+  maxStorage        Int?
+  isCustom          Boolean                @default(false)
+  subscriptions     BusinessSubscription[]
+  countryPrices     CountryPrice[]
+}
+
+model CountryPrice {
+  id               String           @id @onCreate(cuid(2))
+  planId           String
+  countryId        String
+  pricePerMonth    NumericString(10, 2)
+  extraEmployeeFee           NumericString(10, 2)
+  currencyCode     Currency
+  country          Country          @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  plan             SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, countryId])
+  @@index([countryId])
+}
+
+model BusinessSubscription {
+  id                    String              @id @onCreate(cuid(2))
+  branchId              String              @unique
+  planId                String
+  isActive              Boolean             @default(true)
+  currentPeriodStart    DateTime            @default(now())
+  currentPeriodEnd      DateTime
+  nextBillingDate       DateTime?
+  stripeSubscriptionId  String?
+  extraEmployeesCount   Int                 @default(0)
+  extraEmployeeTotalFee NumericString(10, 2) @default(0)
+
+  totalAmount           NumericString(10, 2)
+  lastPaymentStatus     PaymentStatus       @default(PENDING)
+  lastPaymentDate       DateTime?
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @onUpdate(now())
+  billingCycle          BillingCycle        @default(MONTHLY)
+  trialEndsAt           DateTime?
+  canceledAt            DateTime?
+  cancellationReason    String?
+  subscriptionStatus    SubscriptionStatus  @default(ACTIVE)
+  autoRenew             Boolean             @default(true)
+  discountPercentage    NumericString(5, 2)?
+  branch                Branch              @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  plan                  SubscriptionPlan    @relation(fields: [planId], references: [id], onDelete: Cascade)
+  invoices              Invoice[]
+  payments              Payment[]
+  SubscriptionUsage     SubscriptionUsage[]
+
+  @@index([branchId])
+  @@index([isActive])
+  @@index([currentPeriodEnd])
+}
+
+model Payment {
+  id              String               @id @onCreate(cuid(2))
+  subscriptionId  String
+  paymentMethodId String?
+  amount          NumericString(10, 2)
+  currencyCode    Currency
+  status          PaymentStatus        @default(PENDING)
+  referenceId     String?              @unique
+  paymentDate     DateTime?            @default(now())
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @onUpdate(now())
+  failureReason   String?
+  refundAmount                NumericString(10, 2)?
+
+  refundReason    String?
+  refundedAt      DateTime?
+  paymentGateway  String
+  gatewayResponse Json?
+  paymentMethod   PaymentMethod?       @relation(fields: [paymentMethodId], references: [id])
+  subscription    BusinessSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+}
+
+model StripeCustomer {
+  id            String          @id @onCreate(cuid(2))
+  userId        String
+  branchId      String          @unique
+  customerId    String          @unique
+  createdAt     DateTime        @default(now())
+  PaymentMethod PaymentMethod[]
+  branch        Branch          @relation(fields: [branchId], references: [id])
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PaymentMethod {
+  id                       String         @id @onCreate(cuid(2))
+  branchId                 String
+  type                     PaymentType
+  provider                 String         @default("stripe")
+  stripeCustomerId         String
+  paymentMethodId          String
+  fingerprint              String?
+  brand                    String?
+  last4                    String?
+  expMonth                 Int?
+  expYear                  Int?
+  country                  String?
+  billingAddressLine1      String?
+  billingAddressLine2      String?
+  billingAddressCity       String?
+  billingAddressState      String?
+  billingAddressPostalCode String?
+  billingAddressCountry    String?        @default("US")
+  isDefault                Boolean        @default(false)
+  isActive                 Boolean        @default(true)
+  createdAt                DateTime       @default(now())
+  updatedAt                DateTime       @onUpdate(now())
+  payments                 Payment[]
+  branch                   Branch         @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  stripeCustomer           StripeCustomer @relation(fields: [stripeCustomerId], references: [id], onDelete: Cascade)
+
+  @@unique([stripeCustomerId, fingerprint])
+  @@index([paymentMethodId])
+  @@index([isDefault])
+  @@index([isActive])
+}
+
+model Invoice {
+  id              String               @id @onCreate(cuid(2))
+  subscriptionId  String
+  invoiceNumber   String               @unique
+  issueDate       DateTime             @default(now())
+  stripeInvoiceId String?              @unique
+  dueDate         DateTime
+  totalAmount    NumericString(10, 2)
+  status          InvoiceStatus        @default(PENDING)
+  pdfUrl          String?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @onUpdate(now())
+  subtotalAmount  NumericString(10, 2)
+  taxAmount       NumericString(10, 2)          @default(0) 
+  discountAmount  NumericString(10, 2)            @default(0) 
+  taxRate         NumericString(10, 2)?
+  lineItems       Json?
+  paymentDueDate  DateTime?
+  paidAt          DateTime?
+  subscription    BusinessSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@index([dueDate])
+  @@index([status])
+  @@index([stripeInvoiceId])
+}
+
+model SubscriptionUsage {
+  id              String               @id @onCreate(cuid(2))
+  subscriptionId  String
+  month           DateTime
+  activeEmployees Int
+  branchesUsed    Int
+  storageUsedMB   Int
+  featuresUsed    Json?
+  createdAt       DateTime             @default(now())
+  subscription    BusinessSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@unique([subscriptionId, month])
+}
+
+model UserEmail {
+  id         String    @id @onCreate(cuid(2))
+  userId     String
+  email      String    @unique
+  type       EmailType
+  verifiedAt DateTime?
+  deletedAt  DateTime?
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, type])
+}
+
+model PublicContact {
+  id                     String            @id @onCreate(cuid(2))
+  createdAt              DateTime          @default(now())
+  updatedAt              DateTime          @onUpdate(now())
+  firstName              String
+  lastName               String
+  email                  String
+  phone                  String?
+  company                String?
+  inquiryType            PublicInquiryType @default(GENERAL)
+  subject                String
+  message                String
+  newsletterSubscription Boolean           @default(false)
+  status                 ContactStatus     @default(NEW)
+  assignedTo             String?
+  notes                  String?
+  ipAddress              String?
+  userAgent              String?
+  pageUrl                String?
+  tags                   String[]
+
+  @@index([email])
+  @@index([status])
+  @@index([createdAt])
+  @@index([inquiryType])
+}
+
+model UserContact {
+  id                String            @id @onCreate(cuid(2))
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @onUpdate(now())
+  profileId         String
+  inquiryType       UserInquiryType   @default(GENERAL)
+  subject           String
+  message           String
+  contactPreference ContactPreference @default(EMAIL)
+  urgency           Urgency           @default(NORMAL)
+  status            ContactStatus     @default(NEW)
+  assignedTo        String?
+  notes             String?
+  response          String?
+  respondedAt       DateTime?
+  closedAt          DateTime?
+  pageUrl           String?
+  tags              String[]
+  profile           Profile           @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId])
+  @@index([status])
+  @@index([createdAt])
+  @@index([inquiryType])
+  @@index([urgency])
+}
+
+model ProfileImage {
+  id         String    @id @onCreate(cuid(2))
+  profileId  String
+  url        String
+  fileName   String
+  fileType   String
+  dimensions String?
+  checksum   String?
+  uploadedAt DateTime  @default(now())
+  updatedAt  DateTime  @onUpdate(now())
+  expiresAt  DateTime?
+  isActive   Boolean   @default(true)
+  tags       String[]  @default([])
+  profile    Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId])
+  @@index([isActive])
+}
+
+model BusinessLogo {
+  id         String    @id @onCreate(cuid(2))
+  businessId String
+  url        String
+  fileName   String
+  fileType   String
+  dimensions String?
+  checksum   String?
+  uploadedAt DateTime  @default(now())
+  updatedAt  DateTime  @onUpdate(now())
+  expiresAt  DateTime?
+  isActive   Boolean   @default(true)
+  tags       String[]  @default([])
+  business   Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+  @@index([isActive])
+}
+
+model BranchWeekend {
+  id        String  @id @onCreate(cuid(2))
+  weekDayId String
+  dayName   String
+  isWeekend Boolean @default(false)
+  branchId  String
+  branch    Branch  @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  weekDay   Weekday @relation(fields: [weekDayId], references: [id])
+
+  @@unique([branchId, weekDayId])
+}
+
+model BranchManager {
+  id                           String                         @id @onCreate(cuid(2))
+  branchId                     String
+  profileId                    String
+  assignedAt                   DateTime                       @default(now())
+  isOwner                      Boolean
+  managerStatus                BranchManagerStatus            @default(ACTIVE)
+  isSelfEmployed               Boolean
+  createdAt                    DateTime                       @default(now())
+  updatedAt                    DateTime                       @onUpdate(now())
+  canceledOn                   DateTime?
+  branch                       Branch                         @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  profile                      Profile                        @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  EmployeeInvitationToken      EmployeeInvitationToken[]
+  EmployeeShiftTemplateHistory EmployeeShiftTemplateHistory[]
+  PerformanceReview            PerformanceReview[]
+  ReviewComment                ReviewComment[]
+  ShiftEditRequest             ShiftEditRequest[]
+  // managedEmployees             Employee[]                     @relation("BranchManagerToEmployee")
+  managedEmployees BranchManagerEmployee[]
+}
+model BranchManagerEmployee {
+  branchManagerId String
+  employeeId      String
+  branchManager   BranchManager @relation(fields: [branchManagerId], references: [id], onDelete: Cascade)
+  employee        Employee      @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@id([branchManagerId, employeeId])
+}
+model Profile {
+  id                        String                            @id @onCreate(cuid(2))
+  userId                    String
+  profileName               String
+  timezoneId                String?
+  locale                    String                            @default("en")
+  createdAt                 DateTime                          @default(now())
+  updatedAt                 DateTime                          @onUpdate(now())
+  isEmployee                Boolean                           @default(false)
+  emergencyContactName      String?
+  emergencyContactPhone     String?
+  emergencyContactRelation  String?
+  description               String?
+  profileRole               RoleEnum
+  profileStatus             Status                            @default(ACTIVE)
+  isActive                  Boolean                           @default(true)
+  actualShift               ActualShift[]
+  AuditLog                  AuditLog[]
+  managedBranches           BranchManager[]
+  Business                  Business[]
+  employee                  Employee?
+  InvitMyCompany            InvitMyCompany[]
+  onboardingStates          OnboardingState?
+  payScheduleHistories      PayScheduleHistory[]
+  timezone                  Timezone?                         @relation(fields: [timezoneId], references: [id])
+  user                      User                              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  profileImage              ProfileImage[]
+  shiftNotificationSettings ProfileShiftNotificationSettings?
+  shiftEditRequests         ShiftEditRequest[]
+  UserContact               UserContact[]
+  user_preferences          UserPreference?
+}
+
+model EmployeeEmploymentType {
+  id             String          @id @onCreate(cuid(2))
+  employeeId     String
+  employmentType EmploymentType?
+  isActive       Boolean
+  startOn        DateTime        @default(now())
+  endBy          DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @onUpdate(now())
+  employee       Employee        @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+}
+
+model PaySchedule {
+  id                     String                   @id @onCreate(cuid(2))
+  name                   String
+  description            String?
+  wageSystem             WageSystem
+  compensationCycle      CompensationCycle
+  frequency              Int
+  paymentDay             Int?
+  customPattern          String?
+  branchId               String
+  createdAt              DateTime                 @default(now())
+  updatedAt              DateTime                 @onUpdate(now())
+  employees              Employee[]
+  employeePayDataHistory EmployeePayDataHistory[] @relation("NewPaySchedule")
+  branch                 Branch                   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  history                PayScheduleHistory[]
+}
+
+model PayScheduleHistory {
+  id                  String            @id @onCreate(cuid(2))
+  payScheduleId       String
+  version             Int
+  name                String
+  description         String?
+  wageSystem          WageSystem
+  compensationCycle   CompensationCycle
+  frequency           Int
+  paymentDay          Int?
+  customPattern       String?
+  branchId            String
+  changedByProfileId  String
+  changedByEmployeeId String?
+  changeType          ChangeType
+  changesJson         Json?
+  createdAt           DateTime          @default(now())
+  changedByProfile    Profile           @relation(fields: [changedByProfileId], references: [id], onDelete: Cascade)
+  paySchedule         PaySchedule       @relation(fields: [payScheduleId], references: [id], onDelete: Cascade)
+
+  @@unique([payScheduleId, version])
+  @@index([payScheduleId])
+  @@index([payScheduleId, version])
+  @@index([changedByProfileId])
+  @@index([createdAt])
+}
+
+model ShiftTemplate {
+  id                    String                  @id @onCreate(cuid(2))
+  branchId              String
+  shiftName             String
+  description           String?
+  isActive              Boolean                 @default(true)
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @onUpdate(now())
+  employeeShiftTemplate EmployeeShiftTemplate[]
+  shiftTemplatedays     ShiftDayTemplate[]
+  shiftOverrides        ShiftOverrides[]
+  branch_profile        Branch                  @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@index([isActive])
+}
+
+model ShiftDayTemplate {
+  id                    String                  @id @onCreate(cuid(2))
+  shiftTemplateId       String
+  weekdayId             String
+  startTime             DateTime
+  endTime               DateTime
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @default(now())
+  isEndNextDay          Boolean                 @default(false)
+  version               Int                     @default(1)
+  isActive              Boolean                 @default(true)
+  archivedAt            DateTime?
+  actualShift           ActualShift[]
+  ShiftAttendanceAction ShiftAttendanceAction[]
+  shiftTemplateBreaks   ShiftBreakTemplate[]
+  shiftTemplate         ShiftTemplate           @relation(fields: [shiftTemplateId], references: [id], onDelete: Cascade)
+  weekday               Weekday                 @relation(fields: [weekdayId], references: [id], onDelete: Cascade)
+
+  @@unique([shiftTemplateId, weekdayId, version])
+  @@index([weekdayId])
+  @@index([shiftTemplateId, isActive])
+}
+
+model ShiftBreakTemplate {
+  id                 String           @id @onCreate(cuid(2))
+  shiftDayTemplateId String
+  name               String
+  startTime          DateTime
+  endTime            DateTime
+  isEndNextDay       Boolean          @default(false)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @onUpdate(now())
+  isActive           Boolean          @default(true)
+  archivedAt         DateTime?
+  actualBreaks       ActualBreak[]
+  shiftDayTemplate   ShiftDayTemplate @relation(fields: [shiftDayTemplateId], references: [id], onDelete: Cascade)
+
+  @@index([shiftDayTemplateId, isActive])
+}
+
+model Weekday {
+  id                            String                          @id @onCreate(cuid(2))
+  name                          String                          @unique
+  BranchWeekend                 BranchWeekend[]
+  EmployeeShiftLocationSettings EmployeeShiftLocationSettings[]
+  shiftDayTemplate              ShiftDayTemplate[]
+}
+
+model EmployeeShiftTemplate {
+  id                            String                          @id @onCreate(cuid(2))
+  employeeId                    String
+  shiftTemplateId               String
+  isActive                      Boolean
+  canceledOn                    DateTime?
+  createdAt                     DateTime                        @default(now())
+  updatedAt                     DateTime                        @onUpdate(now())
+  effectiveDate                 DateTime
+  scheduleTypeEnum              ScheduleTypeEnum
+  EmployeeShiftLocationSettings EmployeeShiftLocationSettings[]
+  employee                      Employee                        @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  shiftTemplate                 ShiftTemplate                   @relation(fields: [shiftTemplateId], references: [id], onDelete: Cascade)
+  employeeShifTemplateHistory   EmployeeShiftTemplateHistory[]
+}
+
+model EmployeeShiftLocationSettings {
+  id                      String                @id @onCreate(cuid(2))
+  employeeShiftTemplateId String
+  weekDayId               String
+  settingsLocationType    LocationTypeEnum
+  isActive                Boolean
+  createdAt               DateTime              @default(now())
+  updatedAt               DateTime              @default(now()) @onUpdate(now())
+  EmployeeShiftTemplate   EmployeeShiftTemplate @relation(fields: [employeeShiftTemplateId], references: [id], onDelete: Cascade)
+  weekDay                 Weekday               @relation(fields: [weekDayId], references: [id])
+
+  @@unique([employeeShiftTemplateId, weekDayId])
+  @@index([settingsLocationType, weekDayId])
+}
+
+model Timezone {
+  id        String    @id @onCreate(cuid(2))
+  name      String    @unique
+  regions   String[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @onUpdate(now())
+  branches  Branch[]
+  profiles  Profile[]
+}
+
+model EmployeeShiftTemplateHistory {
+  id                      String                @id @onCreate(cuid(2))
+  managerId               String
+  employeeShiftTemplateId String
+  reason                  String?
+  notes                   String?
+  createdAt               DateTime              @default(now())
+  updatedAt               DateTime              @onUpdate(now())
+  employeeShiftTemplate   EmployeeShiftTemplate @relation(fields: [employeeShiftTemplateId], references: [id], onDelete: Cascade)
+  manager                 BranchManager         @relation(fields: [managerId], references: [id], onDelete: Cascade)
+}
+
+model Payroll {
+  id               String             @id @onCreate(cuid(2))
+  paymentDate      DateTime
+  status           PayrollStatus
+  wageSystem       WageSystem
+  hourlyWage       Float?
+  monthlyWage      Float?
+  partialAmount    Float?
+  disbursementType DisbursementType
+  regularHours     Float?             @default(0)
+  holidayHours     Float?             @default(0)
+  overtimeHours    Float?             @default(0)
+  doubleTimeHours  Float?             @default(0)
+  regularPay       Float?             @default(0)
+  overtimePay      Float?             @default(0)
+  doubleTimePay    Float?             @default(0)
+  grossPay         Float              @default(0)
+  totalBonuses     Float              @default(0)
+  totalDeductions  Float              @default(0)
+  netPay           Float              @default(0)
+  notes            String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @onUpdate(now())
+  payDateId        String
+  employeeId       String
+  employee         Employee           @relation(fields: [employeeId], references: [id])
+  payDate          PayDate            @relation(fields: [payDateId], references: [id])
+  bonuses          PayrollBonus[]
+  deductions       PayrollDeduction[]
+
+  @@index([employeeId])
+  @@index([paymentDate])
+  @@index([status])
+  @@index([payDateId])
+}
+
+model PayrollBonus {
+  id          String    @id @onCreate(cuid(2))
+  payrollId   String
+  employeeId  String
+  type        BonusType @default(CUSTOM)
+  name        String
+  amount      Float
+  description String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @onUpdate(now())
+  employee    Employee  @relation(fields: [employeeId], references: [id])
+  payroll     Payroll   @relation(fields: [payrollId], references: [id], onDelete: Cascade)
+
+  @@index([payrollId])
+  @@index([employeeId])
+  @@index([type])
+}
+
+model PayrollDeduction {
+  id          String        @id @onCreate(cuid(2))
+  payrollId   String
+  employeeId  String
+  type        DeductionType @default(CUSTOM)
+  name        String
+  amount      Float
+  description String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @onUpdate(now())
+  employee    Employee      @relation(fields: [employeeId], references: [id])
+  payroll     Payroll       @relation(fields: [payrollId], references: [id], onDelete: Cascade)
+
+  @@index([payrollId])
+  @@index([employeeId])
+  @@index([type])
+}
+
+model EmployeePayDataHistory {
+  id               String             @id @onCreate(cuid(2))
+  employeeId       String
+  canceledOn       DateTime?
+  newCycle         CompensationCycle?
+  wageSystem       WageSystem
+  changedAt        DateTime           @default(now())
+  changedBy        String?
+  reason           String?
+  payDataId        String
+  hourlyWage       Float?
+  monthlySalary    Float?
+  weeklyHours      Float?
+  currency         Currency
+  oldWageSystem    WageSystem?
+  oldCycle         CompensationCycle?
+  oldHourlyWage    Float?
+  oldMonthlySalary Float?
+  oldWeeklyHours   Float?
+  oldCurrency      String?
+  effectiveDate    DateTime?
+  changeType       String?
+  notes            String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @onUpdate(now())
+  newPayScheduleId String?
+  employee         Employee           @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  newPaySchedule   PaySchedule?       @relation("NewPaySchedule", fields: [newPayScheduleId], references: [id], onDelete: Cascade)
+  PayData          EmployeePayData    @relation(fields: [payDataId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+  @@index([changedAt])
+  @@index([effectiveDate])
+}
+
+model EmployeePayData {
+  id                     String                   @id @onCreate(cuid(2))
+  status                 PayDataStatus
+  employeeId             String
+  canceledOn             DateTime?
+  hourlyWage             Float?
+  initialWeeklyHours     Float?
+  monthlySalaray         Float?
+  wageSystem             WageSystem
+  createdAt              DateTime                 @default(now())
+  updatedAt              DateTime                 @onUpdate(now())
+  Currency               Currency
+  ActualShift            ActualShift[]
+  employee               Employee                 @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  employeePayDataHistory EmployeePayDataHistory[]
+  PayDate                PayDate[]
+}
+
+model EmployeeBiometric {
+  id             String            @id @onCreate(cuid(2))
+  employeeId     String
+  type           BiometricType
+  status         BiometricStatus   @default(ACTIVE)
+  provider       BiometricProvider
+  providerUserId String?
+  templateRef    String?
+  enrolledAt     DateTime          @default(now())
+  canceledOn     DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @onUpdate(now())
+  BiometricLog   BiometricLog[]
+  employee       Employee          @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+}
+
+model BiometricLog {
+  id                  String             @id @onCreate(cuid(2))
+  employeeId          String
+  employeeBiometricId String?
+  actualShiftId       String?
+  result              BiometricResult
+  confidenceScore     Float?
+  deviceId            String?
+  ipAddress           String?
+  userAgent           String?
+  createdAt           DateTime           @default(now())
+  actualShift         ActualShift?       @relation(fields: [actualShiftId], references: [id])
+  biometric           EmployeeBiometric? @relation(fields: [employeeBiometricId], references: [id])
+  employee            Employee           @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+}
+
+model Incident {
+  id               String        @id @onCreate(cuid(2))
+  title            String
+  description      String
+  type             IncidentType
+  severity         SeverityLevel @default(MEDIUM)
+  reporterId       String
+  employeeId       String?
+  occurredAt       DateTime      @default(now())
+  reportedAt       DateTime      @default(now())
+  resolvedAt       DateTime?
+  actionTaken      String?
+  followUpRequired Boolean       @default(false)
+  employee         Employee?     @relation(fields: [employeeId], references: [id])
+
+  @@index([type])
+  @@index([severity])
+}
+
+
+
+
+model PerformanceReview {
+  id                  String              @id @onCreate(cuid(2))
+  employeeId          String
+  reviewPeriod        String
+  reviewType          ReviewType
+  status              ReviewStatus        @default(SCHEDULED)
+  dueDate             DateTime
+  completedDate       DateTime?
+  reviewerId          String
+  secondReviewerId    String?
+  employeeSigned      Boolean             @default(false)
+  overallRating       Float?
+  strengths           String?
+  areasForImprovement String?
+  developmentPlan     String?
+  promotionReadiness  PromotionReadiness?
+  isConfidential      Boolean             @default(true)
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @onUpdate(now())
+  performanceGoals    PerformanceGoal[]
+  employee            Employee            @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  reviewer            BranchManager       @relation(fields: [reviewerId], references: [id])
+  comments            ReviewComment[]
+  competencies        ReviewCompetency[]
+
+  @@index([employeeId])
+  @@index([reviewerId])
+  @@index([dueDate])
+  @@index([status])
+}
+
+model PerformanceGoal {
+  id          String            @id @onCreate(cuid(2))
+  reviewId    String
+  description String
+  weight      Float?
+  rating      Float?
+  comments    String?
+  achieved    Boolean?
+  review      PerformanceReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+}
+
+model ReviewCompetency {
+  id         String            @id @onCreate(cuid(2))
+  reviewId   String
+  competency String
+  rating     Float
+  comments   String?
+  review     PerformanceReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+}
+
+model ReviewComment {
+  id        String            @id @onCreate(cuid(2))
+  reviewId  String
+  authorId  String
+  comment   String
+  isPrivate Boolean           @default(false)
+  createdAt DateTime          @default(now())
+  manager   BranchManager     @relation(fields: [authorId], references: [id])
+  review    PerformanceReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+}
+
+model TimeOffRequest {
+  id              String              @id @onCreate(cuid(2))
+  employeeId      String
+  type            TimeOffType
+  status          RequestStatus       @default(PENDING)
+  startDate       DateTime
+  endDate         DateTime
+  isAllDay        Boolean             @default(true)
+  hours           Float?
+  reason          String?
+  notes           String?
+  requestedAt     DateTime            @default(now())
+  approvedAt      DateTime?
+  approvedBy      String?
+  deniedAt        DateTime?
+  deniedBy        String?
+  denialReason    String?
+  paid            Boolean             @default(true)
+  calendarEventId String?
+  durationDays    Float?
+  year            Int?
+  attachments     TimeOffAttachment[]
+  employee        Employee            @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+  @@index([startDate])
+  @@index([endDate])
+  @@index([status])
+  @@index([type])
+}
+
+model TimeOffAttachment {
+  id          String         @id @onCreate(cuid(2))
+  requestId   String
+  fileName    String
+  fileUrl     String
+  fileType    String
+  uploadedAt  DateTime       @default(now())
+  description String?
+  request     TimeOffRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId])
+}
+
+model EmployeeDocument {
+  id             String               @id @onCreate(cuid(2))
+  employeeId     String
+  title          String
+  description    String?
+  documentType   EmployeeDocumentType
+  fileName       String
+  fileUrl        String
+  fileSize       Int
+  fileType       String
+  isVerified     Boolean              @default(false)
+  isConfidential Boolean              @default(true)
+  expiryDate     DateTime?
+  uploadedAt     DateTime             @default(now())
+  verifiedAt     DateTime?
+  verifiedBy     String?
+  version        String?              @default("1.0")
+  isCurrent      Boolean              @default(true)
+  replacesId     String?
+  notes          String?
+  employee       Employee             @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+  @@index([documentType])
+  @@index([expiryDate])
+  @@index([isVerified])
+}
+
+model EmploymentStatus {
+  id                        Int                        @id @default(autoincrement())
+  status                    String                     @unique
+  description               String
+  employeeEmployementStatus EmployeeEmploymentStatus[]
+}
+
+model EmployeeEmploymentStatus {
+  id                 String           @id @onCreate(cuid(2))
+  employeeId         String
+  employmentStatusId Int
+  branchId           String
+  isActive           Boolean
+  reason             String?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime?        @onUpdate(now())
+  updatedByManagerId String?
+  branch             Branch           @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  employee           Employee         @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  employmentStatus   EmploymentStatus @relation(fields: [employmentStatusId], references: [id])
+}
+
+model BusinessType {
+  id                   String                 @id @onCreate(cuid(2))
+  name                 String                 @unique
+  description          String
+  liabilityDescription String
+  taxationDescription  String?
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @onUpdate(now())
+  businessBusinessType BusinessBusinessType[]
+}
+
+model BusinessBusinessType {
+  id             String       @id @onCreate(cuid(2))
+  businessId     String       @unique
+  businessTypeId String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @onUpdate(now())
+  business       Business     @relation(fields: [businessId], references: [id])
+  businessType   BusinessType @relation(fields: [businessTypeId], references: [id])
+}
+
+model TwoFactorToken {
+  id      String   @id @onCreate(cuid(2))
+  email   String
+  token   String   @unique
+  expires DateTime
+
+  @@unique([email, token])
+}
+
+model TwoFactorConfirmation {
+  id     Int    @id @default(autoincrement())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model EmployeeInvitationToken {
+  id        String                 @id @onCreate(cuid(2))
+  token     String                 @unique
+  email     String
+  managerId String
+  branchId  String
+  status    InvitationTokensStatus @default(PENDING)
+ expiresAt TimestamptzJsDate(6)
+  createdAt TimestamptzJsDate(6) @default(now())
+  updatedAt TimestamptzJsDate(6) @default(now())
+  branch    Branch                 @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  manager   BranchManager          @relation(fields: [managerId], references: [id], onDelete: Cascade)
+}
+
+model BusToken {
+  id        String       @id @onCreate(cuid(2))
+  token     String       @unique
+  email     String
+  tokenType BusTokenType
+  userId    String?
+   expiresAt TimestamptzJsDate(6)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @onUpdate(now())
+}
+
+model BusIpInfo {
+  id           Int      @id @default(autoincrement())
+  ip           String
+  userId       String
+  requestCount Int      @default(1)
+  network      String?
+  ipVersion    String?
+  city         String
+  cityCode     String?
+  region       String
+  regionCode   String?
+  country      String
+  countryName  String
+  latitude     Float
+  longitude    Float
+  inEu         Boolean?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @onUpdate(now())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+    @@unique([userId, ip])
+}
+
+model ActualBreak {
+  id                  String               @id @onCreate(cuid(2))
+  actualShiftId       String
+  breakTemplateId     String?
+  scheduledStartBreak DateTime?
+  scheduledEndBreak   DateTime?
+  startBreakTime      DateTime
+  endBreakTime        DateTime?
+  progressStatus      enum_progress_status
+  breakName           String
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @default(now())
+  breakNote           String?
+  actualShift         ActualShift          @relation(fields: [actualShiftId], references: [id], onDelete: Cascade)
+  breakTemplate       ShiftBreakTemplate?  @relation(fields: [breakTemplateId], references: [id])
+}
+
+model ActualShift {
+  id                        String                     @id @onCreate(cuid(2))
+  shiftTemplateDayId        String?
+  isTemplateBased           Boolean                    @default(false)
+  startTime                 DateTime
+  endTime                   DateTime?
+  nameOther                 String?
+  scheduledStartShift       DateTime?
+  scheduledEndShift         DateTime?
+  employeeId                String
+  payDateId                 String?
+  payDataId                 String?
+  scheduleType              ScheduleTypeEnum
+  actualShiftTimezone       String                     @default("UTC")
+  isDeleted                 Boolean                    @default(false)
+  entryMethod               ActualShiftEntryMethod     @default(APP)
+  status                    enum_progress_status
+  shiftType                 enum_shifts_shiftType      @default(regular)
+  profileId                 String
+  createdAt                 DateTime                   @default(now())
+  updatedAt                 DateTime                   @onUpdate(now())
+  overTimeRuleId            String?
+  ISOWeekNumber             Int
+  branchHolidayId           String?
+  shiftNote                 String?
+  endedByProfileId          String?
+  actualBreaks              ActualBreak[]
+  branchHoliday             BranchHoliday?             @relation(fields: [branchHolidayId], references: [id])
+  employee                  Employee                   @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  overTimeRule              OvertimeRule?              @relation(fields: [overTimeRuleId], references: [id])
+  payData                   EmployeePayData?           @relation(fields: [payDataId], references: [id])
+  payDate                   PayDate?                   @relation(fields: [payDateId], references: [id])
+  profile                   Profile                    @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  shiftDayTemplate          ShiftDayTemplate?          @relation(fields: [shiftTemplateDayId], references: [id])
+  shiftLocations            ActualShiftLocation[]
+  actualShiftManagerActions ActualShiftManagerAction[]
+  biometricLogs             BiometricLog[]
+  ShiftEditRequest          ShiftEditRequest[]
+}
+
+model ActualShiftManagerAction {
+  id              String                       @id @onCreate(cuid(2))
+  actualShiftId   String
+  managerId       String
+  profileId       String
+  actionType      ActualShiftManagerActionType
+  endReason       String?
+   previousEndTime TimestamptzJsDate(6)?
+  newEndTime      TimestamptzJsDate(6)?
+
+  createdAt       DateTime                     @default(now())
+  actualShift     ActualShift                  @relation(fields: [actualShiftId], references: [id], onDelete: Cascade)
+
+  @@index([actualShiftId])
+  @@index([managerId])
+}
+
+model ActualShiftLocation {
+  id            String                @id @onCreate(cuid(2))
+  actualShiftId String
+  lat           Float?
+  lon           Float?
+  deviceType    String?
+  actionType    ActualShiftActionType
+  accuracy      Float?
+  timestamp     TimestamptzJsDate(6) @default(now())
+  createdAt     DateTime              @default(now())
+  actualShift   ActualShift           @relation(fields: [actualShiftId], references: [id], onDelete: Cascade)
+
+  @@index([actualShiftId])
+  @@index([actionType])
+  @@index([timestamp])
+}
+
+model ShiftEditRequest {
+  id                     String                  @id @onCreate(cuid(2))
+  actualShiftId          String
+  editStatus             DisputeStatus
+  initiatedByProfileId   String
+  initiatedByType        RoleEnum
+  disputedShiftStartTime DateTime?
+  disputedShiftEndTime   DateTime?
+  reason                 String
+  evidenceNote           String?
+  resolvedById           String?
+  resolutionNote         String?
+  resolvedAt             DateTime?
+  adjustedStartTime      DateTime?
+  adjustedEndTime        DateTime?
+  originalShiftStartTime DateTime
+  originalShiftEndTime   DateTime
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @onUpdate(now())
+  ShiftEditBreakDispute  ShiftEditBreakDispute[]
+  actualShift            ActualShift             @relation(fields: [actualShiftId], references: [id], onDelete: Cascade)
+  initiatedByProfile     Profile                 @relation(fields: [initiatedByProfileId], references: [id], onDelete: Cascade)
+  manager                BranchManager?          @relation(fields: [resolvedById], references: [id])
+
+  @@index([actualShiftId, editStatus])
+}
+
+model ShiftEditBreakDispute {
+  id            String           @id @onCreate(cuid(2))
+  shiftEditId   String
+  editStatus    DisputeStatus
+  breakId       String?
+  originalStart DateTime?
+  originalEnd   DateTime?
+  disputedStart DateTime?
+  disputedEnd   DateTime?
+  adjustedStart DateTime?
+  adjustedEnd   DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @onUpdate(now())
+  shiftEdit     ShiftEditRequest @relation(fields: [shiftEditId], references: [id], onDelete: Cascade)
+
+  @@index([shiftEditId, editStatus])
+}
+
+model ShiftAttendanceAction {
+  id                    String                @id @onCreate(cuid(2))
+  employeeId            String
+  managerNote           String?
+  acknowledgedAt        DateTime?
+  acknowledgedBy        String?
+  estimatedArrivalTime  DateTime?
+  note                  String
+  shiftTemplateDayId    String
+  createdAt             DateTime              @default(now())
+  acknowledgementStatus AcknowledgementStatus
+  attendanceAction      AttendanceAction
+  employee              Employee              @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  ShiftTempleteDay      ShiftDayTemplate      @relation(fields: [shiftTemplateDayId], references: [id])
+}
+
+model OvertimeRule {
+  id                   String        @id @onCreate(cuid(2))
+  branchId             String
+  isActive             Boolean       @default(true)
+  weeklyThresholdHours Int           @default(40)
+  dailyThresholdHours  Int           @default(8)
+  doubleTimeDailyHours Int           @default(12)
+  overtimeMultiplier   Float         @default(1.5)
+  doubleTimeMultiplier Float         @default(2.0)
+  holidayMultiplier    Float         @default(1.5)
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @onUpdate(now())
+  ActualShift          ActualShift[]
+  branch               Branch        @relation(fields: [branchId], references: [id], onDelete: Cascade)
+}
+
+model PayDate {
+  id              String          @id @onCreate(cuid(2))
+  employeeId      String
+  isActive        Boolean         @default(true)
+  startsOn        DateTime
+  endsOn          DateTime
+  status          PayDateStatus   @default(FUTURE)
+  canceledOn      DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @onUpdate(now())
+  payDataId       String
+  processedDate   DateTime?
+  ActualShift     ActualShift[]
+  employee        Employee        @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  employeePayData EmployeePayData @relation(fields: [payDataId], references: [id], onDelete: Cascade)
+  payroll         Payroll[]
+
+  @@index([employeeId])
+  @@index([endsOn])
+}
+
+model UserPreference {
+  id                Int      @id @default(autoincrement())
+  userId            String   @unique
+  selectedProfileId String   @unique
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @onUpdate(now())
+  profile           Profile  @relation(fields: [selectedProfileId], references: [id], onDelete: Cascade)
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model InvitMyCompany {
+  id          String  @id @onCreate(cuid(2))
+  companyName String
+  email       String
+  ivitedBy    String
+  Profile     Profile @relation(fields: [ivitedBy], references: [id], onDelete: Cascade)
+}
+
+model BranchAddress {
+  id            String      @id @onCreate(cuid(2))
+  name          String
+  houseNumber   String?
+  street        String
+  city          String?
+  state         String?
+  country       String
+  postalCode    String?
+  isoCode       CountryCode
+  neighbourhood String?
+  stateDistrict String?
+  quarter       String?
+  lat           Float
+  lon           Float
+  isPrimary     Boolean     @default(true)
+  isVerified    Boolean     @default(false)
+  osmId         BigInt?     @unique
+  osmType       String?
+  placeId       BigInt?
+  placeRank     Int?
+  importance    Float?
+  bboxSouth     Float?
+  bboxNorth     Float?
+  bboxWest      Float?
+  bboxEast      Float?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @onUpdate(now())
+  isActive      Boolean     @default(true)
+  branchId      String
+  branch        Branch      @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@index([lat, lon])
+  @@index([osmId])
+  @@index([placeId])
+}
+
+model BillingAddress {
+  id            String      @id @onCreate(cuid(2))
+  companyName   String?
+  taxId         String?
+  email         String?
+  phone         String?
+  addressLine1  String
+  addressLine2  String?
+  city          String
+  state         String?
+  postalCode    String
+  countryCode   CountryCode
+  invoiceFormat String?
+  paymentTerms  Int?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @onUpdate(now())
+  isActive      Boolean     @default(true)
+  branchId      String
+  branch        Branch      @relation(fields: [branchId], references: [id], onDelete: Cascade)
+}
+
+model Industry {
+  id       String     @id @onCreate(cuid(2))
+  name     String     @unique
+  Business Business[]
+}
+
+model RateLimit {
+  id                Int      @id @default(autoincrement())
+  ipAddress         String
+  endPoint          String
+  attempts          Int
+  lastAttempt       TimestamptzJsDate(6)
+  userId            String?
+  rateLimitableId   Int
+  rateLimitableType String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @onUpdate(now())
+
+  @@unique([ipAddress, endPoint], map: "rate_limit_ip_address_end_point")
+}
+
+model Session {
+  id        String   @id @onCreate(cuid(2))
+  sid       String   @unique
+  data      String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @onUpdate(now())
+}
+
+model Notification {
+  id                      String                  @id @onCreate(cuid(2))
+  actions                 Json?
+  type                    NotificationType
+  channel                 NotificationChannel
+  scheduledAt             DateTime?
+  metadata                Json?
+  deliveredAt             DateTime?
+  createdAt               DateTime                @default(now())
+  updatedAt               DateTime                @onUpdate(now())
+  notification_recipients NotificationRecipient[]
+}
+
+model NotificationRecipient {
+  id             Int          @id @default(autoincrement())
+  notificationId String
+  senderId       String
+  recipientId    String
+  token          String
+  readAt         DateTime?
+  actionTaken    String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @onUpdate(now())
+  notification   Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  recipient      User         @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@unique([notificationId, recipientId])
+  @@unique([token, recipientId])
+  @@index([actionTaken])
+}
+
+model ShiftOverrides {
+  id              String        @id @onCreate(cuid(2))
+  employeeId      String
+  shiftTemplateId String
+  overrideDate    DateTime
+    startTime       TimeString(6)?
+  endTime         TimeString(6)?
+
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @onUpdate(now())
+  shiftTemplate   ShiftTemplate @relation(fields: [shiftTemplateId], references: [id], onDelete: Cascade)
+}
+
+model Holiday {
+  id            String               @id @onCreate(cuid(2))
+  date          DateTime
+  name          String
+  country       String
+  province      String?
+  description   String?
+  holidayType   String?
+  createdAt     DateTime?            @default(now())
+  updatedAt     DateTime?            @onUpdate(now())
+  isActive      Boolean              @default(true)
+  BranchHoliday BranchHoliday[]
+  translations  HolidayTranslation[]
+
+  @@unique([date, country])
+  @@index([country])
+  @@index([date])
+  @@index([isActive])
+}
+
+model HolidayTranslation {
+  id             String   @id @onCreate(cuid(2))
+  holidayId      String
+  languageCode   String
+  translatedName String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @onUpdate(now())
+  holiday        Holiday  @relation(fields: [holidayId], references: [id], onDelete: Cascade)
+
+  @@unique([holidayId, languageCode])
+  @@index([holidayId])
+  @@index([languageCode])
+}
+
+model BranchHoliday {
+  id          String        @id @onCreate(cuid(2))
+  branchId    String
+  holidayId   String?
+  date        DateTime
+  name        String
+  createdAt   DateTime      @default(now())
+  updateAt    DateTime      @onUpdate(now())
+  isActive    Boolean
+  ActualShift ActualShift[]
+  branch      Branch        @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  holiday     Holiday?      @relation(fields: [holidayId], references: [id], onDelete: Cascade)
+
+  @@unique([branchId, holidayId])
+}
+
+model VisitorConsent {
+  id                String            @id @onCreate(cuid(2))
+  visitorSessionId  String            @unique
+  userId            String?
+  ip                String?
+  cookieConsent     Boolean           @default(false)
+  analyticsCookies  Boolean           @default(false)
+  functionalCookies Boolean           @default(true)
+  consentVersion    String
+  consentMethod     String
+  acceptedAt        DateTime          @default(now())
+  updatedAt         DateTime          @onUpdate(now())
+  expiresAt         DateTime?
+  publicPageEvents  PublicPageEvent[]
+
+  @@index([visitorSessionId])
+  @@index([userId])
+}
+
+model VisitorGeo {
+  id           Int      @id @default(autoincrement())
+  ip           String   @unique
+  requestCount Int      @default(1)
+  network      String?
+  ipVersion    String?
+  city         String?
+  cityCode     String?
+  region       String?
+  regionCode   String?
+  country      String?
+  timezone     String?
+  countryName  String?
+  latitude     Float?
+  longitude    Float?
+  inEu         Boolean?
+  lang         String?
+  isBot        Boolean?
+  botPattern   String?
+  userAgent    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @onUpdate(now())
+  botDetails   Json?
+
+  @@index([country])
+  @@index([ip])
+}
+
+model Language {
+  code       String  @id
+  name       String
+  nativeName String
+  isRTL      Boolean @default(false)
+  isActive   Boolean @default(true)
+  sortOrder  Int     @default(0)
+}
+
+model AuditLog {
+  id          String    @id @onCreate(cuid(2))
+  action      String
+  description String?
+  targetType  String?
+  targetId    String?
+  ipAddress   String?
+  userAgent   String?
+  location    Json?
+  source      String?
+  requestId   String?
+  changes     Json?
+  metadata    Json?
+  riskScore   Int?      @default(0)
+  status      String?
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime?
+  userId      String?
+  profileId   String?
+  businessId  String?
+  deviceId    String?
+  business    Business? @relation(fields: [businessId], references: [id])
+  device      Device?   @relation(fields: [deviceId], references: [id])
+  profile     Profile?  @relation(fields: [profileId], references: [id])
+  user        User?     @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([createdAt])
+  @@index([action, createdAt])
+  @@index([deviceId])
+  @@index([businessId])
+}
+
+model OnboardingState {
+  id                     String    @id @onCreate(cuid(2))
+  profileId              String    @unique
+  firstSeenAt            DateTime  @default(now())
+  lastSeenAt             DateTime  @onUpdate(now())
+  loginCount             Int       @default(0)
+  setupBannerDismissedAt DateTime?
+  profile                Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId])
+}
+
+model Device {
+  id        String     @id @onCreate(cuid(2))
+  deviceId  String     @unique
+  type      String?
+  os        String?
+  model     String?
+  firstSeen DateTime   @default(now())
+  lastSeen  DateTime   @default(now())
+  isTrusted Boolean    @default(false)
+  riskScore Int?       @default(0)
+  userId    String?
+  auditLogs AuditLog[]
+  user      User?      @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
+
+model CurrencyConfig {
+  code       Currency   @id
+  symbol     String
+  name       String
+  precision  Int        @default(2)
+  locale     String
+  isActive   Boolean    @default(true)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @default(now()) @onUpdate(now())
+  businesses Business[]
+  countries  Country[]
+
+  @@index([code])
+  @@index([isActive])
+}
+
+model Contact {
+  id           String        @id @onCreate(cuid(2))
+  email        String
+  firstName    String?
+  lastName     String?
+  phone        String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @onUpdate(now())
+  customFields Json?
+  userId       String
+  bounces      Bounce[]
+  clicks       Click[]
+  contactLists ContactList[]
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opens        Open[]
+  sends        Send[]
+  unsubscribes Unsubscribe[]
+
+  @@unique([email, userId])
+  @@map("contacts")
+}
+
+model MailingList {
+  id          String         @id @onCreate(cuid(2))
+  name        String
+  description String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @onUpdate(now())
+  userId      String
+  campaigns   CampaignList[]
+  contacts    ContactList[]
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([name, userId])
+  @@map("mailing_lists")
+}
+
+model ContactList {
+  id        String      @id @onCreate(cuid(2))
+  createdAt DateTime    @default(now())
+  contactId String
+  listId    String
+  contact   Contact     @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  list      MailingList @relation(fields: [listId], references: [id], onDelete: Cascade)
+
+  @@unique([contactId, listId])
+  @@index([listId])
+  @@map("contact_lists")
+}
+
+model Template {
+  id        String       @id @onCreate(cuid(2))
+  name      String
+  subject   String
+  content   String
+  type      TemplateType @default(HTML)
+  isDefault Boolean      @default(false)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @onUpdate(now())
+  variables Json?
+  userId    String
+  campaigns Campaign[]
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([name, userId])
+  @@map("templates")
+}
+
+model Campaign {
+  id                 String         @id @onCreate(cuid(2))
+  name               String
+  subject            String
+  content            String
+  status             CampaignStatus @default(DRAFT)
+  scheduledAt        DateTime?
+  sentAt             DateTime?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @onUpdate(now())
+  fromName           String?
+  fromEmail          String?
+  replyTo            String?
+  totalEmails        Int            @default(0)
+  sentEmails         Int            @default(0)
+  deliveredEmails    Int            @default(0)
+  openedEmails       Int            @default(0)
+  clickedEmails      Int            @default(0)
+  bouncedEmails      Int            @default(0)
+  unsubscribedEmails Int            @default(0)
+  userId             String
+  templateId         String?
+  bounces            Bounce[]
+  campaignLists      CampaignList[]
+  template           Template?      @relation(fields: [templateId], references: [id])
+  user               User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clicks             Click[]
+  opens              Open[]
+  sends              Send[]
+  unsubscribes       Unsubscribe[]
+
+  @@index([userId, status])
+  @@map("campaigns")
+}
+
+model CampaignList {
+  id         String      @id @onCreate(cuid(2))
+  createdAt  DateTime    @default(now())
+  campaignId String
+  listId     String
+  campaign   Campaign    @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  list       MailingList @relation(fields: [listId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, listId])
+  @@index([campaignId])
+  @@map("campaign_lists")
+}
+
+model Send {
+  id          String       @id @onCreate(cuid(2))
+  status      SendStatus   @default(PENDING)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @onUpdate(now())
+  messageId   String?
+  error       String?
+  userId      String
+  contactId   String
+  campaignId  String
+  bounce      Bounce?
+  click       Click?
+  open        Open?
+  campaign    Campaign     @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  contact     Contact      @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  unsubscribe Unsubscribe?
+
+  @@unique([contactId, campaignId])
+  @@index([campaignId, status])
+  @@map("sends")
+}
+
+model Open {
+  id         String   @id @onCreate(cuid(2))
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  userId     String
+  contactId  String
+  campaignId String
+  sendId     String   @unique
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  contact    Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  send       Send     @relation(fields: [sendId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId])
+  @@map("opens")
+}
+
+model Click {
+  id         String   @id @onCreate(cuid(2))
+  url        String
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  userId     String
+  contactId  String
+  campaignId String
+  sendId     String   @unique
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  contact    Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  send       Send     @relation(fields: [sendId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId])
+  @@map("clicks")
+}
+
+model Bounce {
+  id         String     @id @onCreate(cuid(2))
+  type       BounceType
+  message    String
+  createdAt  DateTime   @default(now())
+  userId     String
+  contactId  String
+  campaignId String
+  sendId     String     @unique
+  campaign   Campaign   @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  contact    Contact    @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  send       Send       @relation(fields: [sendId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("bounces")
+}
+
+model Unsubscribe {
+  id         String   @id @onCreate(cuid(2))
+  reason     String?
+  createdAt  DateTime @default(now())
+  userId     String
+  contactId  String
+  campaignId String
+  sendId     String   @unique
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  contact    Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  send       Send     @relation(fields: [sendId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("unsubscribes")
+}
+
+
+
+
+enum DisbursementType {
+  FULL
+  PARTIAL
+}
+
+enum DeletionStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum CountryCode {
+  US
+  CA
+  MX
+  GB
+  FR
+  DE
+  IT
+  ES
+  NL
+  BE
+  CH
+  SE
+  NO
+  DK
+  FI
+  PT
+  IE
+  AT
+  PL
+  CZ
+  HU
+  RO
+  BG
+  HR
+  RS
+  IS
+  GR
+  LU
+  MT
+  CY
+  EE
+  LV
+  LT
+  SK
+  SI
+  JP
+  CN
+  IN
+  KR
+  SG
+  HK
+  TW
+  TH
+  MY
+  ID
+  PH
+  VN
+  PK
+  BD
+  LK
+  MM
+  KZ
+  UZ
+  NP
+  KH
+  LA
+  AF
+  IQ
+  IR
+  YE
+  SY
+  JO
+  AE
+  SA
+  IL
+  QA
+  KW
+  BH
+  OM
+  TR
+  LB
+  PS
+  BR
+  AR
+  CL
+  CO
+  PE
+  UY
+  VE
+  PY
+  BO
+  EC
+  GY
+  SR
+  ZA
+  NG
+  EG
+  KE
+  TZ
+  UG
+  GH
+  ET
+  MA
+  AO
+  MZ
+  ZM
+  MW
+  BW
+  NA
+  MU
+  SC
+  MG
+  LS
+  SZ
+  BI
+  RW
+  DJ
+  GN
+  CM
+  CI
+  SN
+  ML
+  BF
+  NE
+  TD
+  CF
+  CG
+  GA
+  GQ
+  BJ
+  TG
+  ZW
+  LY
+  TN
+  DZ
+  SD
+  SS
+  ER
+  AU
+  NZ
+  FJ
+  PG
+  SB
+  WS
+  TO
+  VU
+  NC
+  PF
+  FM
+  MH
+  PW
+  KI
+  GT
+  CR
+  PA
+  HN
+  SV
+  NI
+  BZ
+  DO
+  CU
+  JM
+  HT
+  BB
+  TT
+  BS
+  BM
+  UA
+  RU
+  BY
+  MD
+  GE
+}
+
+enum BillingCycle {
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FIXED_AMOUNT
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  EXPIRED
+  SUSPENDED
+}
+
+enum PaymentType {
+  CREDIT_CARD
+  DEBIT_CARD
+  PAYPAL
+  BANK_TRANSFER
+  STRIPE
+  OTHER
+}
+
+enum PaymentStatus {
+  FREE
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+enum InvoiceStatus {
+  FAILED
+  PENDING
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum PublicInquiryType {
+  GENERAL
+  SUPPORT
+  SALES
+  PARTNERSHIP
+  FEEDBACK
+  OTHER
+}
+
+enum UserInquiryType {
+  GENERAL
+  SUPPORT
+  BUG_REPORT
+  FEATURE_REQUEST
+  BILLING
+  ACCOUNT
+  TECHNICAL
+  FEEDBACK
+  OTHER
+}
+
+enum ContactStatus {
+  NEW
+  IN_PROGRESS
+  AWAITING_RESPONSE
+  RESPONDED
+  RESOLVED
+  CLOSED
+  SPAM
+}
+
+enum ContactPreference {
+  EMAIL
+  PHONE
+  IN_APP
+}
+
+enum Urgency {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum ChangeType {
+  CREATE
+  UPDATE
+  DELETE
+}
+
+enum LocationTypeEnum {
+  ON_SITE
+  REMOTE
+}
+
+enum ScheduleTypeEnum {
+  ON_SITE
+  HYBRID
+  REMOTE
+  UNKNOWN
+}
+
+enum PayrollStatus {
+  NOTSTARTED
+  CALCULATING
+  CALCULATED
+  REVIEWED
+  EXPORTED
+  COMPLETED
+  CANCELLED
+}
+
+enum BonusType {
+  PERFORMANCE
+  REFERRAL
+  HOLIDAY
+  COMMISSION
+  SIGNING
+  RETENTION
+  CUSTOM
+}
+
+enum DeductionType {
+  UNIFORM
+  EQUIPMENT
+  ADVANCE
+  GARNISHMENT
+  PARKING
+  MEAL
+  CUSTOM
+}
+
+enum BiometricType {
+  FACE
+  FINGERPRINT
+  VOICE
+}
+
+enum BiometricStatus {
+  ACTIVE
+  DISABLED
+  REVOKED
+  CANCELED
+}
+
+enum BiometricProvider {
+  DEVICE
+  PASSKEY
+  EXTERNAL
+}
+
+enum BiometricResult {
+  SUCCESS
+  FAILED
+  FALLBACK_USED
+}
+
+enum ActualShiftManagerActionType {
+  END_SHIFT
+  EDIT_SHIFT
+}
+
+enum ActualShiftEntryMethod {
+  APP
+  MANUAL
+}
+
+enum ActualShiftActionType {
+  BREAK_START
+  BREAK_END
+  CLOCK_IN
+  CLOCK_OUT
+}
+
+enum DisputeStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  AUTO_APPLIED
+}
+
+enum AcknowledgementStatus {
+  PENDING
+  ACKNOWLEDGED
+}
+
+enum AttendanceAction {
+  LATE
+  ABSENCE
+}
+
+enum NotificationType {
+  INFO
+  WARNING
+  REMINDER
+}
+
+enum NotificationChannel {
+  EMAIL
+  SMS
+  PUSH
+  WEB
+}
+
+enum Theme {
+  LIGHT
+  DARK
+  SYSTEM
+}
+
+enum Status {
+  ACTIVE
+  INACTIVE
+}
+
+enum EmailType {
+  PRIMARY
+  RECOVERY
+  TEMPORARY
+}
+
+enum BranchStatus {
+  ACTIVE
+  INACTIVE
+  MAINTENANCE
+  ARCHIVED
+  CLOSED
+}
+
+enum BranchManagerStatus {
+  ACTIVE
+  ON_LEAVE
+  PENDING_SETUP
+  INVITATION_SENT
+  DEACTIVATED
+  TERMINATED
+  PROBATION
+}
+
+enum RoleEnum {
+  OWNER
+  MANAGER
+  EMPLOYEE
+  SELFEMPLOYED
+}
+
+enum EmploymentType {
+  FULLTIME
+  PARTTIME
+  APPRENTICE
+  INTERNSHIP
+  TEMPORARY
+  CASUAL
+  SEASONAL
+  VOLUNTEER
+  ON_CALL
+}
+
+enum PayDataStatus {
+  CURRENT
+  HISTORICAL
+}
+
+enum Currency {
+  AED
+  AUD
+  CAD
+  CHF
+  BND
+  CNY
+  EUR
+  BHD
+  GBP
+  INR
+  JPY
+  NZD
+  RUB
+  SEK
+  SGD
+  TRY
+  USD
+  ZAR
+  BBD
+  BMD
+  BSD
+  BZD
+  CRC
+  CUP
+  DOP
+  GTQ
+  HNL
+  HTG
+  JMD
+  MXN
+  NIO
+  PAB
+  TTD
+  XCD
+  ARS
+  BOB
+  BRL
+  CLP
+  COP
+  GYD
+  PEN
+  PYG
+  SRD
+  UYU
+  VES
+  ALL
+  AMD
+  AZN
+  BGN
+  BYN
+  CZK
+  DKK
+  GEL
+  HRK
+  HUF
+  ISK
+  MDL
+  MKD
+  NOK
+  PLN
+  RON
+  RSD
+  UAH
+  FOK
+  GGP
+  GIP
+  IMP
+  JEP
+  AFN
+  BDT
+  BTN
+  HKD
+  IDR
+  ILS
+  IRR
+  IQD
+  JOD
+  KGS
+  KHR
+  KRW
+  KWD
+  KZT
+  LAK
+  LBP
+  LKR
+  MMK
+  MOP
+  MVR
+  MYR
+  NPR
+  OMR
+  PHP
+  PKR
+  QAR
+  SAR
+  SYP
+  THB
+  TJS
+  TMT
+  TWD
+  UZS
+  VND
+  YER
+  AOA
+  BIF
+  BWP
+  CVE
+  DJF
+  DZD
+  EGP
+  ERN
+  ETB
+  GHS
+  GMD
+  GNF
+  KES
+  KMF
+  LRD
+  LSL
+  LYD
+  MAD
+  MGA
+  MRU
+  MUR
+  MWK
+  MZN
+  NAD
+  NGN
+  RWF
+  SCR
+  SDG
+  SOS
+  SSP
+  STN
+  SZL
+  TND
+  TZS
+  UGX
+  XAF
+  XOF
+  ZMW
+  ZWL
+  FJD
+  KID
+  PGK
+  SBD
+  TOP
+  TVD
+  VUV
+  WST
+  XPF
+  BTC
+  ETH
+  USDT
+  XAG
+  XAU
+  XDR
+  XPD
+  XPT
+}
+
+enum WageSystem {
+  HOURLY
+  SALARY
+}
+
+enum CompensationCycle {
+  WEEKLY
+  BIWEEKLY
+  MONTHLY
+  CUSTOM
+}
+
+enum WorkspaceType {
+  DESK
+  OFFICE
+  CONFERENCE_ROOM
+  MEETING_ROOM
+  COWORKING_SPACE
+  LAB
+  STUDIO
+  PARKING_SPOT
+  STORAGE
+  OTHER
+}
+
+enum IncidentType {
+  SAFETY
+  HARASSMENT
+  PERFORMANCE
+  THEFT
+  DATA_BREACH
+  EQUIPMENT_DAMAGE
+  OTHER
+}
+
+enum SeverityLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum EquipmentCategory {
+  LAPTOP
+  PHONE
+  TABLET
+  MONITOR
+  PERIPHERAL
+  VEHICLE
+  TOOL
+  UNIFORM
+  OTHER
+}
+
+enum EquipmentCondition {
+  NEW
+  EXCELLENT
+  GOOD
+  FAIR
+  POOR
+  DAMAGED
+}
+
+enum EquipmentStatus {
+  AVAILABLE
+  ASSIGNED
+  MAINTENANCE
+  RETIRED
+  LOST
+  STOLEN
+}
+
+enum MaintenanceType {
+  ROUTINE
+  REPAIR
+  UPGRADE
+  INSPECTION
+  CALIBRATION
+}
+
+enum ReviewType {
+  PROBATION
+  QUARTERLY
+  ANNUAL
+  PROMOTION
+  PROJECT
+  Y360
+  AD_HOC
+}
+
+enum ReviewStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  ACKNOWLEDGED
+  CANCELLED
+}
+
+enum PromotionReadiness {
+  READY_NOW
+  READY_IN_6MONTHS
+  READY_IN_1YEAR
+  NEEDS_MORE_DEVELOPMENT
+}
+
+enum TimeOffType {
+  VACATION
+  SICK
+  PERSONAL
+  BEREAVEMENT
+  JURY_DUTY
+  MILITARY
+  FMLA
+  UNPAID
+  OTHER
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  DENIED
+  CANCELLED
+}
+
+enum EmployeeDocumentType {
+  CONTRACT
+  ID_VERIFICATION
+  RESUME
+  DEGREE_CERTIFICATE
+  TRAINING_CERTIFICATE
+  PERFORMANCE_REVIEW
+  PAYROLL_DOCUMENT
+  TAX_FORM
+  VISA_PERMIT
+  BACKGROUND_CHECK
+  NDA
+  POLICY_ACKNOWLEDGMENT
+  INCIDENT_REPORT
+  AWARD_RECOGNITION
+  OTHER
+}
+
+enum BenefitType {
+  HEALTH_INSURANCE
+  DENTAL_INSURANCE
+  VISION_INSURANCE
+  LIFE_INSURANCE
+  RETIREMENT_PLAN
+  FLEXIBLE_SPENDING
+  DISABILITY
+  TUITION_ASSISTANCE
+  WELLNESS_PROGRAM
+  STOCK_OPTIONS
+  OTHER
+}
+
+enum ContributionFrequency {
+  MONTHLY
+  BIWEEKLY
+  WEEKLY
+  QUARTERLY
+  ANNUALLY
+  ONE_TIME
+}
+
+enum InvitationTokensStatus {
+  PENDING
+  ACCEPTED
+  REJECTD
+  EXPIRED
+}
+
+enum BusTokenType {
+  RESET_PASSWORD_VERIFICATION
+  EMAIL_VERIFICATION
+  SECONDARY_EMAIL_VERIFICATION
+  PRIMARY_EMAIL_UPDATE_VERIFICATION
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  EXPIRED
+  FAILED
+}
+
+enum enum_shifts_shiftType {
+  regular
+  overtime
+  emergency
+}
+
+enum enum_progress_status {
+  in_progress
+  completed
+  has_report
+}
+
+enum PayDateStatus {
+  PASSED
+  CURRENT
+  FUTURE
+  CANCELED
+}
+
+enum AccountType {
+  BUSINESS
+  INDEPENDENT
+}
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  SENDING
+  COMPLETED
+  CANCELLED
+}
+
+enum SendStatus {
+  PENDING
+  SENDING
+  SENT
+  DELIVERED
+  BOUNCED
+  OPENED
+  CLICKED
+  UNSUBSCRIBED
+}
+
+enum BounceType {
+  HARD
+  SOFT
+  COMPLAINT
+}
+
+enum TemplateType {
+  HTML
+  PLAIN_TEXT
+  MARKDOWN
+}
