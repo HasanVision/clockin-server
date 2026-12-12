@@ -1,3 +1,16 @@
+# Dependencies
 node_modules/
-dist/
+
+# Environment variables
 .env
+.env.*
+!.env.example
+
+# Build & TypeScript output
+dist/
+build/
+*.tsbuildinfo
+
+# Logs & OS files
+*.log
+.DS_Store
