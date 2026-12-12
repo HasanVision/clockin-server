@@ -24,6 +24,8 @@ const login: RequestHandler = async (req: Request, res: Response) => {
 
   try {
     
+
+    
     // Find user email - case insensitive
     const normalizedEmail = email.toLowerCase().trim();
    const findEmail = await db.orm.public.UserEmail.first({ email: normalizedEmail });
