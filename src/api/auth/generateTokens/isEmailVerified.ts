@@ -10,3 +10,6 @@ export const checkEmailVerified = async (email: string): Promise<boolean> => {
 
   return !!profile.verifiedAt;
 };
+
+
+   /////
