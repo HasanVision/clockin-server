@@ -6,7 +6,7 @@ const ALLOWED_DOMAIN_PATTERNS = [
   /^http:\/\/192\.168\.\d{1,3}\.\d{1,3}(:\d+)?$/,
   /^http:\/\/10\.0\.2\.2(:\d+)?$/,
   /^https:\/\/([a-z0-9-]+\.)?uclockin\.com$/,
-  /^https:\/\/([a-z0-9-]+\.)?uclockin\.dev$/, // Preview domain with subdomains
+  /^https:\/\/([a-z0-9-]+\.)?uclockin\.dev$/, 
   /^https:\/\/.*\.vercel\.app$/,
 ];
 
