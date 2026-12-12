@@ -934,14 +934,14 @@ namespace public {
   }
 
   model BusToken {
-    id        String                       @id(map: "BusToken_pkey")
+    id        String                       @id(map: "BusToken_pkey") @onCreate(uuid())
     token     String
     email     String
     tokenType pg.enum(BusTokenType)
     userId    String?
     expiresAt DateTime(precision: 6)
     createdAt DateTime(storage: timestamp) @default(now())
-    updatedAt DateTime(storage: timestamp)
+    updatedAt DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
 
     @@index([token], map: "BusToken_token_key", unique: true)
   }
@@ -1530,7 +1530,7 @@ namespace public {
   }
 
   model OnboardingState {
-    id                     String                        @id(map: "OnboardingState_pkey")
+    id                     String                        @id(map: "OnboardingState_pkey")@onCreate(uuid()) 
     profileId              String
     firstSeenAt            DateTime(storage: timestamp)  @default(now())
     lastSeenAt             DateTime(storage: timestamp)

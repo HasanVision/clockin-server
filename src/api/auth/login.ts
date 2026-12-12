@@ -8,8 +8,8 @@ import { generateTokens } from './utils/authTokens';
 
 import { sendMagicLinkEmail } from '../mail/auth/sendMagicLinkEmail';
 import { OnboardingStateUtil } from './utils/onBoardingAndLoginTracking/onboardingState.util';
-import type { Locale } from '../private/components/notifications/getProcessor/shift-attendance.generator';
 import type { LoginResponse } from 'src/zod';
+import type { Locale } from '../public/config/plan-translation';
 
 const login: RequestHandler = async (req: Request, res: Response) => {
   const { email, password } = req.body;
@@ -63,7 +63,7 @@ const user = await db.orm.public.User
     'isBusiness',
     'accountType',
   )
-  .include('business', (b) =>
+  .include('businesses', (b) =>
     b
       .limit(1)
       .select(
@@ -75,12 +75,15 @@ const user = await db.orm.public.User
         'registrationNo',
         'dateOfRegistration',
         'currencyLockedAt',
-        'currencyCode',
+        // 'currencyCode',
       )
-      .include('businessLogo', (logo) =>
+      .include('businessLogos', (logo) =>
         logo.where({ isActive: true }).limit(1).select('url'),
       )
-      .include('country', (c) => c.select('code', 'name')),
+      .include('country', (c) => c.select('code', 'name')
+    //    .include('currency', (c) => c),
+     ),
+      
   )
   .first();
 
@@ -125,7 +128,7 @@ const user = await db.orm.public.User
       });
     }
 
-const userPreference =
+let userPreference =
   (await db.orm.public.UserPreference.first({ userId: user.id })) ??
   (await db.orm.public.UserPreference.create({
     userId: user.id,
@@ -133,27 +136,27 @@ const userPreference =
     updatedAt: new Date(), // remove if @default(now()) is in schema
   }));
 
-//   if (!userPreference) {
-//   userPreference = await db.orm.public.UserPreference.create({
-//     userId: user.id,
-//     selectedProfileId: profiles[0]!.id,
-//     updatedAt: new Date(), // remove if @default(now()) is in schema
-//   });
-// }
+  if (!userPreference) {
+  userPreference = await db.orm.public.UserPreference.create({
+    userId: user.id,
+    selectedProfileId: profiles[0]!.id,
+    updatedAt: new Date(), // remove if @default(now()) is in schema
+  });
+}
 
 // Verify selected profile exists
 let selectedProfile = await db.orm.public.Profile
   .first({ id: userPreference.selectedProfileId });
 
-//    if (!selectedProfile) {
-//   userPreference = await db.orm.public.UserPreference
-//     .where({ userId: user.id })
-//     .update({
-//       selectedProfileId: profiles[0]!.id,
-//       updatedAt: new Date(), // remove if @default(now()) is in schema
-//     });
-//   selectedProfile = profiles[0]!;
-// }
+   if (!selectedProfile) {
+ let userPreference = await db.orm.public.UserPreference
+    .where({ userId: user.id })
+    .update({
+      selectedProfileId: profiles[0]!.id,
+      updatedAt: new Date(), // remove if @default(now()) is in schema
+    });
+  selectedProfile = profiles[0]!;
+}
 
 const [profileEmployee, manager, activeProfileImage] = await Promise.all([
   db.orm.public.Employee.first({ profileId: userPreference.selectedProfileId }),
@@ -210,11 +213,16 @@ const [profileEmployee, manager, activeProfileImage] = await Promise.all([
       req.session.selectedProfileId = userPreference.selectedProfileId;
     }
 
-    const primaryBusiness = user.business[0];
+    const primaryBusiness = user.businesses[0];
 
     const onboardingState = await OnboardingStateUtil.trackProfileLogin(
       userPreference.selectedProfileId,
     );
+
+    if (!onboardingState) {
+  throw new Error('Failed to track profile login');
+}
+
     // Construct response
     const responseData: LoginResponse = {
       token: {
@@ -241,13 +249,13 @@ const [profileEmployee, manager, activeProfileImage] = await Promise.all([
           ? {
               id: primaryBusiness.id,
               isCompleted: primaryBusiness.isCompleted,
-              logoUrl: primaryBusiness.businessLogo[0]?.url,
+              logoUrl: primaryBusiness.businessLogos[0]?.url,
               businessName: primaryBusiness.businessName,
               businessDescription: primaryBusiness.businessDescription,
               registrationNo: primaryBusiness.registrationNo,
               dateOfRegistration: primaryBusiness.dateOfRegistration,
-              currencyCode: primaryBusiness.currencyCode,
-              country: primaryBusiness.country,
+            //   currencyCode: primaryBusiness.currencyCode,
+            //   country: primaryBusiness.country,
               currencyLockedAt: primaryBusiness.currencyLockedAt,
             }
           : null,

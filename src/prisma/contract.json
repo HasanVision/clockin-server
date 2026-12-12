@@ -37232,6 +37232,56 @@
     },
     "storageHash": "dd59137c1783ec0ee220b96b3c04707dfb1879909a74adb5c1cb814c5edc4b93"
   },
+  "execution": {
+    "executionHash": "696c9341633765deac06acd2182971c486854b4d7ac252a9450b1b88b07fd807",
+    "mutations": {
+      "defaults": [
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "BusToken",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "BusToken",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "OnboardingState",
+            "field": "id",
+            "namespace": "public"
+          }
+        }
+      ]
+    }
+  },
   "requiredCapabilities": [
     "conn.interactiveTransactions",
     "db.checkConstraint",

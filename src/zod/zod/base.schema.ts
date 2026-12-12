@@ -28,8 +28,8 @@ export const BusinessSchema = z.object({
   businessDescription: z.string().nullable(),
   registrationNo: z.string().nullable(),
   dateOfRegistration: z.union([z.string().datetime({ offset: true }), z.date()]).nullable(),
-  currencyCode: CurrencyConfigSchema,
-  country: CountrySchema,
+  // currencyCode: CurrencyConfigSchema,
+  // country: CountrySchema,
   currencyLockedAt: z.union([z.string().datetime({ offset: true }), z.date()]).nullable(),
 });
 
