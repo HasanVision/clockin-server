@@ -3,7 +3,7 @@ import register from './register';
 import login from './login';
 import { logout } from './logout';
 import validateOTB from './validateOTP';
-import forgotPasswordHandler from './forgotPassword';
+// import forgotPasswordHandler from './forgotPassword';
 import verifyResetPasswordTokenHandler from './verifyResetPasswordToken';
 import newPasswordHandler from './newPasswordHandler';
 
@@ -27,7 +27,7 @@ AuthRoutes.post('/register-from-invitation', registerUserFromInvitation);
 
 AuthRoutes.post('/verify-otp', validateOTB);
 
-AuthRoutes.post('/forgot-password', forgotPasswordHandler);
+// AuthRoutes.post('/forgot-password', forgotPasswordHandler);
 AuthRoutes.post(
   '/verify-reset-password-token',
   verifyResetPasswordTokenHandler

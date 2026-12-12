@@ -1,28 +1,26 @@
 import crypto from 'crypto';
-import { getPrisma } from 'src/db/prisma.service';
+import { db } from '../../../prisma/db';
 
 export const generateResetPasswordToken = async (email: string): Promise<string> => {
   try {
-    const prisma = await getPrisma();
     const token = crypto.randomUUID();
     const expires = new Date(Date.now() + 3600 * 1000); // 1-hour
 
-    const existingToken = await prisma.busToken.findFirst({
-      where: { email, tokenType: 'RESET_PASSWORD_VERIFICATION' },
-    });
+    const existingToken = await db.orm.public.BusToken
+      .where({ email, tokenType: 'RESET_PASSWORD_VERIFICATION' })
+      .first();
 
     if (existingToken) {
-      await prisma.busToken.delete({
-        where: { id: existingToken.id },
-      });
+      await db.orm.public.BusToken
+        .whereUnique({ id: existingToken.id })
+        .delete();
     }
-    const newResetToken = await prisma.busToken.create({
-      data: {
-        email,
-        token,
-        expiresAt: expires,
-        tokenType: 'RESET_PASSWORD_VERIFICATION',
-      },
+
+    const newResetToken = await db.orm.public.BusToken.create({
+      email,
+      token,
+      expiresAt: expires,
+      tokenType: 'RESET_PASSWORD_VERIFICATION',
     });
 
     return newResetToken.token;

@@ -1,21 +1,14 @@
-import { getPrisma } from 'src/db/prisma.service';
+import { db } from '../../prisma/db';
 
 export const assignDefaultShiftToEmployee = async (employeeId: string, branchId: string) => {
   try {
-    const prisma = await getPrisma();
-
-    const shiftTemplate = await prisma.shiftTemplate.findFirst({
-      where: {
-        branchId,
-        isActive: true,
-      },
-      include: {
-        shiftTemplatedays: {
-          where: { isActive: true },
-          select: { weekdayId: true },
-        },
-      },
-    });
+    // 1. findFirst with filtered nested include
+    const shiftTemplate = await db.orm.public.ShiftTemplate
+      .where({ branchId, isActive: true })
+      .include('shiftTemplatedays', (rel) =>
+        rel.where({ isActive: true }).select('weekdayId'),
+      )
+      .first();
 
     if (!shiftTemplate) {
       console.warn('⚠️ [assignDefaultShiftToEmployee] No default shift found for branch:', {
@@ -25,26 +18,27 @@ export const assignDefaultShiftToEmployee = async (employeeId: string, branchId:
       return null;
     }
 
-    const existing = await prisma.employeeShiftTemplate.findFirst({
-      where: {
+    // 2. Simple findFirst
+    const existing = await db.orm.public.EmployeeShiftTemplate
+      .where({
         employeeId,
         shiftTemplateId: shiftTemplate.id,
         isActive: true,
-      },
-    });
+      })
+      .first();
 
     if (existing) {
       return existing;
     }
 
-    const employeeShift = await prisma.employeeShiftTemplate.create({
-      data: {
-        employeeId,
-        shiftTemplateId: shiftTemplate.id,
-        effectiveDate: new Date(),
-        isActive: true,
-        scheduleTypeEnum: 'REMOTE',
-      },
+    // 3. create
+    const employeeShift = await db.orm.public.EmployeeShiftTemplate.create({
+      employeeId,
+      shiftTemplateId: shiftTemplate.id,
+      effectiveDate: new Date(),
+      isActive: true,
+      scheduleTypeEnum: 'REMOTE',
+        updatedAt: new Date(),
     });
 
     const locations = shiftTemplate.shiftTemplatedays.map((day) => ({
@@ -54,10 +48,11 @@ export const assignDefaultShiftToEmployee = async (employeeId: string, branchId:
       isActive: true,
     }));
 
-    const createdLocations = await prisma.employeeShiftLocationSettings.createMany({
-      data: locations,
-      skipDuplicates: true,
-    });
+    // 4. createMany → likely createAll in Prisma 8
+    // const createdLocations = await db.orm.public.EmployeeShiftLocationSettings.createAll(
+    //   locations,
+    //   { skipDuplicates: true },
+    // );
 
     return employeeShift;
   } catch (error) {

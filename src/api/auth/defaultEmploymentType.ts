@@ -1,6 +1,5 @@
-import { getPrisma } from 'src/db/prisma.service';
-import { Locale } from '../private/components/notifications/getProcessor/shift-attendance.generator';
-import { EmploymentType } from '@prisma/client';
+import { db } from '../../prisma/db';
+import type { Locale } from '../private/components/notifications/getProcessor/shift-attendance.generator';
 
 // Translation object for reason and notes
 const translations = {
@@ -35,14 +34,10 @@ export const createDefaultEmploymentType = async (
   locale: Locale,
   managerId?: string | null,
 ) => {
-  const prisma = await getPrisma();
 
-  const existing = await prisma.employeeEmploymentType.findFirst({
-    where: {
-      employeeId,
-      isActive: true,
-    },
-  });
+  const existing = await db.orm.public.EmployeeEmploymentType
+    .where({ employeeId, isActive: true })
+    .first();
 
   if (existing) {
     return existing;
@@ -51,14 +46,13 @@ export const createDefaultEmploymentType = async (
   const oneYearFromNow = new Date();
   oneYearFromNow.setFullYear(oneYearFromNow.getFullYear() + 1);
 
-  const employmentType = await prisma.employeeEmploymentType.create({
-    data: {
-      employeeId,
-      employmentType: EmploymentType.FULLTIME,
-      isActive: true,
-      startOn: new Date(),
-      endBy: oneYearFromNow,
-    },
+   const employmentType = await db.orm.public.EmployeeEmploymentType.create({
+    employeeId,
+    employmentType: 'FULLTIME',
+    isActive: true,
+    startOn: new Date(),
+    endBy: oneYearFromNow,
+    updatedAt: new Date(),   // ← add if no @default(now()) in schema
   });
 
   return employmentType;

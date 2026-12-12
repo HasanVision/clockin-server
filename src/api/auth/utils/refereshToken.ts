@@ -1,14 +1,13 @@
-import { getPrisma } from 'src/db/prisma.service';
+import { db } from '../../../prisma/db';
 import { generateTokens } from './authTokens';
 import type { Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { getJwtRefreshSecret } from './env';
-import { TokenPayload } from '../../../zod';
+import type { TokenPayload } from '../../../zod';
 
 export const handleRefreshToken = async (req: Request, res: Response) => {
   try {
     const oldRefreshToken = req.cookies['refresh_token'];
-    const prisma = await getPrisma();
 
     if (!oldRefreshToken) {
       console.warn('[RefreshToken] Missing refresh token');
@@ -17,9 +16,8 @@ export const handleRefreshToken = async (req: Request, res: Response) => {
 
     const decoded = jwt.verify(oldRefreshToken, getJwtRefreshSecret()) as TokenPayload;
 
-    const user = await prisma.user.findUnique({
-      where: { id: decoded.userId },
-    });
+    // findUnique on a unique field → .first({ id })
+    const user = await db.orm.public.User.first({ id: decoded.userId });
 
     if (!user) {
       console.warn('[RefreshToken] User no longer exists, ID:', decoded.userId);

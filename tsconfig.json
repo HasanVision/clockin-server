@@ -12,6 +12,9 @@
     "types": [
       "node"
     ],
+        "paths": {
+      "src/*": ["./src/*"]
+    },
     // For nodejs:
     // "lib": ["esnext"],
     // "types": ["node"],

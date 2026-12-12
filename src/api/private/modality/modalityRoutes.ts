@@ -1,14 +1,14 @@
-import { Router } from 'express';
-import { ModalityController } from './controller/getModalityProfileController';
-import { updateShiftNotificationSettings } from './shiftNotification/shiftNotificationUpdate';
+// import { Router } from 'express';
+// import { ModalityController } from './controller/getModalityProfileController';
+// import { updateShiftNotificationSettings } from './shiftNotification/shiftNotificationUpdate';
 
-const ModalityApiRoutes = Router();
+// const ModalityApiRoutes = Router();
 
-ModalityApiRoutes.get(
-  '/get-modality-profile',
-  ModalityController.getModalityData
-);
+// ModalityApiRoutes.get(
+//   '/get-modality-profile',
+//   ModalityController.getModalityData
+// );
 
-ModalityApiRoutes.put('/shift-notification-settings', updateShiftNotificationSettings)
+// ModalityApiRoutes.put('/shift-notification-settings', updateShiftNotificationSettings)
 
-export default ModalityApiRoutes;
+// export default ModalityApiRoutes;

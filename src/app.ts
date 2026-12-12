@@ -1,10 +1,12 @@
 import express from 'express';
 import { db } from './prisma/db.js';
-
+import corsMiddleware  from './server/cors.js'
+import ApiRoutes from '../src/api/ApiRoutes.js';
 const app = express();
 
 app.use(express.json());
-
+app.use(corsMiddleware);
+app.use('/api', ApiRoutes);
 app.get('/', (_req, res) => {
   res.json({
     success: true,

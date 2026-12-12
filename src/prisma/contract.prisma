@@ -1145,8 +1145,9 @@ model BusToken {
   tokenType BusTokenType
   userId    String?
    expiresAt TimestamptzJsDate(6)
-  createdAt DateTime     @onCreate(now())
-  updatedAt DateTime     @onUpdate(now())
+  createdAt DateTime     @onCreate(now()) @default(now())
+  updatedAt DateTime @onCreate(now()) @onUpdate(now())
+
 }
 
 model BusIpInfo {

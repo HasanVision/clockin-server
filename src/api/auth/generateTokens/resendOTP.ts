@@ -1,12 +1,10 @@
 import type { RequestHandler } from 'express';
-import { getPrisma } from 'src/db/prisma.service';
+import { db } from '../../../prisma/db';
 import { generateMagicOTBToken } from './generateVerificationToken';
-
 import { sendMagicLinkEmail } from '../../mail/auth/sendMagicLinkEmail';
 
 export const resendOtp: RequestHandler = async (req, res) => {
   const { email, locale } = req.body;
-  const prisma = await getPrisma();
 
   if (!email) {
     return res.status(400).json({
@@ -16,11 +14,9 @@ export const resendOtp: RequestHandler = async (req, res) => {
   }
 
   try {
-    const profile = await prisma.userEmail.findUnique({
-      where: {
-        email,
-      },
-    });
+    // findUnique on a unique field → .first({ email })
+    const profile = await db.orm.public.UserEmail
+      .first({ email });
 
     if (!profile) {
       return res.status(404).json({
@@ -29,13 +25,13 @@ export const resendOtp: RequestHandler = async (req, res) => {
       });
     }
 
-    const token = await generateMagicOTBToken(profile.id, email);
+    const token = await generateMagicOTBToken(profile.userId, email);
     await sendMagicLinkEmail(email, token.token, locale);
 
     return res.status(200).json({
       success: true,
       message: 'New OTP sent successfully',
-      email: email,
+      email,
       cooldown: 60,
     });
   } catch (error) {

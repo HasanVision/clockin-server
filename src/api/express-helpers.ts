@@ -1,4 +1,4 @@
-import { Request } from 'express';
+import type { Request } from 'express';
 
 export const getParam = (req: Request, key: string): string | undefined => {
   const value = req.params[key];

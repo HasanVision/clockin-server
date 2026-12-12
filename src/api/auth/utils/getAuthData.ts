@@ -1,7 +1,7 @@
 import type { Request } from 'express';
 import jwt from 'jsonwebtoken';
 import { getJwtSecret } from './env';
-import { TokenPayload } from '../../../zod';
+import type { TokenPayload } from 'src/zod';
 
 /**
  * Retrieves authentication data from either session or JWT token
@@ -55,8 +55,9 @@ function getJwtData(req: Request): TokenPayload | null {
 function extractJwtToken(req: Request): string | null {
   // From Authorization header
   const authHeader = req.headers.authorization;
-  if (authHeader?.startsWith('Bearer')) {
-    return authHeader.split(' ')[1].trim();
+  if (authHeader?.startsWith('Bearer ')) {
+    const token = authHeader.slice(7).trim();   // ← safe, no index access
+    if (token) return token;
   }
 
   // From cookie
@@ -67,7 +68,6 @@ function extractJwtToken(req: Request): string | null {
 
   return null;
 }
-
 /**
  * Gets authentication data from session
  */

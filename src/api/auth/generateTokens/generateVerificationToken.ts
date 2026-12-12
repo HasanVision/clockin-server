@@ -1,32 +1,33 @@
 import * as crypto from 'crypto';
-import { getPrisma } from 'src/db/prisma.service';
+import { db } from '../../../prisma/db';
 
 export const generateMagicOTBToken = async (userId: string, email: string) => {
   try {
     const token = crypto.randomInt(100_000, 1_000_000).toString();
-    const expiresAt = new Date(Date.now() + 3600 * 1000); // Token expires in 1 hour
-    const prisma = await getPrisma();
+    const expiresAt = new Date(Date.now() + 3600 * 1000); // 1 hour
 
-    const existingToken = await prisma.busToken.findFirst({
-      where: {
+    // findFirst({ where }) → .where(...).first()
+    const existingToken = await db.orm.public.BusToken
+      .where({
         email,
         tokenType: 'EMAIL_VERIFICATION',
-      },
-    });
+      })
+      .first();
 
     if (existingToken) {
-      await prisma.busToken.delete({
-        where: { id: existingToken.id },
-      });
+      // delete({ where }) → .where(...).delete()
+      await db.orm.public.BusToken
+        .where({ id: existingToken.id })
+        .delete();
     }
-    const newToken = await prisma.busToken.create({
-      data: {
-        userId,
-        token,
-        email,
-        tokenType: 'EMAIL_VERIFICATION',
-        expiresAt,
-      },
+
+    // create({ data }) → .create({...})
+    const newToken = await db.orm.public.BusToken.create({
+      userId,
+      token,
+      email,
+      tokenType: 'EMAIL_VERIFICATION',
+      expiresAt,
     });
 
     return newToken;

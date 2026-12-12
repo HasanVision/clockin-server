@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'0459c11defb430254f37e7851092e4b014f7868d5f35bd4f9b53ec07be25389d'>;
+  StorageHashBase<'d8833ae65b6ef7edbbf7c818a53ce8cd19367bbb428d133d25016a62d1dacca2'>;
 export type ExecutionHash =
-  ExecutionHashBase<'93486938cb98f71e03f2290178cdc322fc83b877322510cfd8c901ec814ab898'>;
+  ExecutionHashBase<'e456b82c5c0f6cf6fe1eb620472ae2854d5cbd09b5fdd28c637570f20ea896dd'>;
 export type ProfileHash =
   ProfileHashBase<'acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310'>;
 
@@ -13253,6 +13253,7 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
@@ -37028,6 +37029,11 @@ type ContractBase = Omit<
           };
         },
         {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
           readonly onUpdate: {
             readonly id: 'timestampNow';
             readonly kind: 'generator';

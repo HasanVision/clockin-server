@@ -1,24 +1,12 @@
-import { getPrisma } from 'src/db/prisma.service';
+import { db } from '../../../prisma/db';
 
 export const checkEmailVerified = async (email: string): Promise<boolean> => {
-  const prisma = await getPrisma();
-
-  const profile = await prisma.userEmail.findFirst({
-    where: {
-      email,
-    },
-    select: {
-      email: true,
-      type: true,
-      verifiedAt: true,
-    },
-  });
+  const profile = await db.orm.public.UserEmail
+    .where({ email })
+    .select('email', 'type', 'verifiedAt')
+    .first();
 
   if (!profile) return false;
 
-  if (profile.email === email) {
-    return !!profile.email;
-  }
-
-  return false;
+  return !!profile.verifiedAt;
 };
