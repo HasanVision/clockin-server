@@ -1,4 +1,4 @@
-import { RequestHandler, Request, Response } from 'express';
+import type { RequestHandler, Request, Response } from 'express';
 import { BusinesssUtil } from './businessUtil';
 
 export class getBusinessController {
