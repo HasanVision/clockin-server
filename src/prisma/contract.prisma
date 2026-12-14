@@ -336,7 +336,7 @@ namespace public {
   }
 
   model PayDate {
-    id            String                        @id(map: "PayDate_pkey")
+    id            String                        @id(map: "PayDate_pkey") @onCreate(uuid())
     employeeId    String
     isActive      Boolean                       @default(true)
     startsOn      DateTime(storage: timestamp)
@@ -344,7 +344,7 @@ namespace public {
     status        pg.enum(PayDateStatus)        @default("FUTURE")
     canceledOn    DateTime(storage: timestamp)?
     createdAt     DateTime(storage: timestamp)  @default(now())
-    updatedAt     DateTime(storage: timestamp)
+    updatedAt     DateTime(storage: timestamp) @onUpdate(now())
     payDataId     String
     processedDate DateTime(storage: timestamp)?
     actualShifts  ActualShift[]
@@ -1012,7 +1012,7 @@ namespace public {
 
   model BusinessSubscription {
     id                    String                           @id(map: "BusinessSubscription_pkey")
-    branchId              String
+    branchId              String @unique
     planId                String
     isActive              Boolean                          @default(true)
     currentPeriodStart    DateTime(storage: timestamp)     @default(now())
@@ -1225,7 +1225,7 @@ namespace public {
   }
 
   model EmployeeEmploymentType {
-    id             String                        @id(map: "EmployeeEmploymentType_pkey")
+    id             String                        @id(map: "EmployeeEmploymentType_pkey") @onCreate(uuid())
     employeeId     String
     employmentType pg.enum(EmploymentType)?
     isActive       Boolean

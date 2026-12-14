@@ -24105,7 +24105,13 @@
                 ],
                 "name": "BusinessSubscription_pkey"
               },
-              "uniques": []
+              "uniques": [
+                {
+                  "columns": [
+                    "branchId"
+                  ]
+                }
+              ]
             },
             "BusinessType": {
               "columns": {
@@ -37230,10 +37236,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "dd59137c1783ec0ee220b96b3c04707dfb1879909a74adb5c1cb814c5edc4b93"
+    "storageHash": "f17fa9149cedf95016eeb2929a754dca8dcf124fa6a21916e1c9613f92a35485"
   },
   "execution": {
-    "executionHash": "696c9341633765deac06acd2182971c486854b4d7ac252a9450b1b88b07fd807",
+    "executionHash": "7d51e82268b584c249ae5ac587472b0493acb0face9039b725700a8e234c0259",
     "mutations": {
       "defaults": [
         {
@@ -37274,8 +37280,44 @@
             "kind": "generator"
           },
           "ref": {
+            "entry": "EmployeeEmploymentType",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
             "entry": "OnboardingState",
             "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "PayDate",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "PayDate",
+            "field": "updatedAt",
             "namespace": "public"
           }
         }

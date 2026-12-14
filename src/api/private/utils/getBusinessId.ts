@@ -1,47 +1,50 @@
-// import { getPrisma } from 'src/db/prisma.service';
+import { db } from '../../../prisma/db.js'; // ⚠️ adjust ../ depth to match actual location
 
-// export const getBusinessId = async (userId: string) => {
-//   const prisma = await getPrisma();
-//   const user = await prisma.user.findUnique({
-//     where: { id: userId },
-//     select: { business: { select: { id: true } } },
-//   });
+export const getBusinessId = async (userId: string) => {
+  // ✅ Prisma 8: PascalCase model, .whereUnique() for PK, .include() for relation
+  // ✅ Relation is `businesses` (plural) — matches your User model
+  const user = await db.orm.public.User
+    .whereUnique({ id: userId })
+    .include('businesses', (b) => b.select('id'))
+    .first();
 
-//   if (!user || !user.business || user.business.length === 0) {
-//     return null;
-//   }
+  if (!user || !user.businesses || user.businesses.length === 0) {
+    return null;
+  }
 
-//   const businessId = user.business[0].id;
+  // ✅ `!` required by noUncheckedIndexedAccess (length check already guarantees it)
+  const businessId = user.businesses[0]!.id;
 
-//   return businessId;
-// };
+  return businessId;
+};
 
-// export const getBusinessNameByBranchId = async (branchId: string): Promise<string | null> => {
-//   const prisma = await getPrisma();
-//   const buisnessName = await prisma.branch.findUnique({
-//     where: { id: branchId },
-//     select: { business: { select: { businessName: true } } },
-//   });
+export const getBusinessNameByBranchId = async (branchId: string): Promise<string | null> => {
+  // ✅ Branch.business is the singular FK relation
+  const buisnessName = await db.orm.public.Branch
+    .whereUnique({ id: branchId })
+    .include('business', (b) => b.select('businessName'))
+    .first();
 
-//   if (!buisnessName?.business.businessName) {
-//     console.warn('⚠️ No business Name found for selected Branch');
-//     return null;
-//   }
+  // ✅ Extra `?.` on `business` — safe if the FK is nullable in the schema
+  if (!buisnessName?.business?.businessName) {
+    console.warn('⚠️ No business Name found for selected Branch');
+    return null;
+  }
 
-//   return buisnessName.business.businessName;
-// };
+  return buisnessName.business.businessName;
+};
 
-// export const getBranchNameByBranchId = async (branchId: string): Promise<string | null> => {
-//   const prisma = await getPrisma();
-//   const branchName = await prisma.branch.findUnique({
-//     where: { id: branchId },
-//     select: { name: true },
-//   });
+export const getBranchNameByBranchId = async (branchId: string): Promise<string | null> => {
+  // ✅ Plain scalar selection — no relation needed
+  const branchName = await db.orm.public.Branch
+    .whereUnique({ id: branchId })
+    .select('name')
+    .first();
 
-//   if (!branchName) {
-//     console.warn('⚠️ No business Name found for selected Branch');
-//     return null;
-//   }
+  if (!branchName) {
+    console.warn('⚠️ No business Name found for selected Branch');
+    return null;
+  }
 
-//   return branchName.name;
-// };
+  return branchName.name;
+};

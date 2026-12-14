@@ -1,62 +1,60 @@
-// import { generatePayDates } from '../private/employees/employmentDetails/compensation/generatePayDates';
-// import { getCountryCurrency } from '../private/countryUtils/countryUtil';
-// import { db } from '../../prisma/db';
-// import type { CountryCode, CountryCodeEnum } from '../../zod/schema/employee/employee-details/compensation.schema';
-// import { WageSystemSchema } from 'src/zod/schema/employee/payroll.schemas';
+import { randomUUID } from 'node:crypto';
 
-// export const createDefaultEmployeePayData = async (
-//   employeeId: string,
-//   branchId: string,
-//   countryCode: CountryCode,
-//   timezone: string,
-// ) => {
-//   // 1. findFirst → .where({...}).first()
-//   const existing = await db.orm.public.EmployeePayData
-//     .where({ employeeId, status: 'CURRENT' })
-//     .first();
+import { generatePayDates } from '../private/employees/employmentDetails/compensation/generatePayDates.js';
+import { getCountryCurrency } from '../private/countryUtils/countryUtil.js';
+import { db } from '../../prisma/db.js';
+import type { CountryCode } from '../../zod/enumMetaData/enums.js';
 
-//   if (existing) {
-//     return existing;
-//   }
+export const createDefaultEmployeePayData = async (
+  employeeId: string,
+  branchId: string,
+  countryCode: CountryCode,
+  timezone: string,
+) => {
+  const existing = await db.orm.public.EmployeePayData
+    .where({ employeeId, status: 'CURRENT' })
+    .first();
 
-//   // 2. findFirst → .where({...}).first()
-//   const paySchedule = await db.orm.public.PaySchedule
-//     .where({ branchId })
-//     .first();
+  if (existing) return existing;
 
-//   if (!paySchedule) {
-//     console.warn('⚠️ No PaySchedule found for branch:', branchId);
-//     return null;
-//   }
+  const paySchedule = await db.orm.public.PaySchedule
+    .where({ branchId })
+    .first();
 
-//   // 3. findMany with nested include + select → .where({...}).include('rel', cb).all()
-//   const branchWeekends = await db.orm.public.BranchWeekend
-//     .where({ branchId })
-//     .include('weekDay', (rel) => rel.select('id', 'name'))
-//     .all();
+  if (!paySchedule) {
+    console.warn('⚠️ No PaySchedule found for branch:', branchId);
+    return null;
+  }
 
-//   const currencyData = await getCountryCurrency(countryCode);
-//   const CountryCodeEnum = currencyData.code;
+  const branchWeekends = await db.orm.public.BranchWeekend
+    .where({ branchId })
+    .include('weekDay', (rel) => rel.select('id', 'name'))
+    .all();
 
-//   // 4. create — fields directly, plus updatedAt (see note below)
-//   const payData = await db.orm.public.EmployeePayData.create({
-//     employeeId,
-//     status: 'CURRENT',
-//     hourlyWage: 20,
-//     wageSystem: WageSystemSchema.HOURLY,
-//     CurrencyC,
-//     updatedAt: new Date(),   // required if no @default(now()) in schema
-//   });
+  const currencyData = await getCountryCurrency(countryCode);
+  if (!currencyData) {
+    console.warn('⚠️ No currency config found for country:', countryCode);
+    return null;
+  }
 
-//   // 5. Generate Pay Dates
-//   await generatePayDates(
-//     employeeId,
-//     paySchedule,
-//     payData.id,
-//     branchWeekends,
-//     payData.wageSystem,
-//     branchId,
-//   );
+  const payData = await db.orm.public.EmployeePayData.create({
+    id: randomUUID(), // remove if DB has default
+    employeeId,
+    status: 'CURRENT',
+    hourlyWage: 20,
+    wageSystem: 'HOURLY',
+    currency: currencyData.code, // verify field name (could be Currency)
+    updatedAt: new Date(),
+  });
 
-//   return payData;
-// };
+  await generatePayDates(
+    employeeId,
+    paySchedule,
+    payData.id,
+    branchWeekends,
+    payData.wageSystem,
+    branchId,
+  );
+
+  return payData;
+};

@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'dd59137c1783ec0ee220b96b3c04707dfb1879909a74adb5c1cb814c5edc4b93'>;
+  StorageHashBase<'f17fa9149cedf95016eeb2929a754dca8dcf124fa6a21916e1c9613f92a35485'>;
 export type ExecutionHash =
-  ExecutionHashBase<'696c9341633765deac06acd2182971c486854b4d7ac252a9450b1b88b07fd807'>;
+  ExecutionHashBase<'7d51e82268b584c249ae5ac587472b0493acb0face9039b725700a8e234c0259'>;
 export type ProfileHash =
   ProfileHashBase<'acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310'>;
 
@@ -14039,7 +14039,7 @@ type ContractBase = Omit<
                 readonly columns: readonly ['id'];
                 readonly name: 'BusinessSubscription_pkey';
               };
-              uniques: readonly [];
+              uniques: readonly [{ readonly columns: readonly ['branchId'] }];
               indexes: readonly [
                 {
                   readonly name: 'BusinessSubscription_branchId_idx';
@@ -38005,8 +38005,36 @@ type ContractBase = Omit<
         {
           readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
           readonly ref: {
+            readonly entry: 'EmployeeEmploymentType';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
             readonly entry: 'OnboardingState';
             readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'PayDate';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'PayDate';
+            readonly field: 'updatedAt';
             readonly namespace: 'public';
           };
         },

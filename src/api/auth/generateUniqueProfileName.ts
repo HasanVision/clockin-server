@@ -1,36 +1,37 @@
-// import crypto from 'crypto';
-// import { getPrisma } from 'src/db/prisma.service';
-// export async function generateUniqueProfileName(
-//   firstName: string,
-//   lastName: string,
-// ): Promise<string> {
-//   const formattedFirst = firstName.toLowerCase().replace(/\s+/g, '');
-//   const formattedLast = lastName.toLowerCase().replace(/\s+/g, '');
-//   const prisma = await getPrisma();
+import crypto from 'crypto';
+import { db } from '../../prisma/db.js'; // ⚠️ adjust ../ depth to match actual location
 
-//   let profileName = '';
-//   let isUnique = false;
-//   let attempts = 0;
-//   const MAX_ATTEMPTS = 10;
+export async function generateUniqueProfileName(
+  firstName: string,
+  lastName: string,
+): Promise<string> {
+  const formattedFirst = firstName.toLowerCase().replace(/\s+/g, '');
+  const formattedLast = lastName.toLowerCase().replace(/\s+/g, '');
 
-//   while (!isUnique && attempts < MAX_ATTEMPTS) {
-//     const randomNum = crypto.randomInt(1000, 9999);
-//     profileName = `${formattedFirst}-${formattedLast}-${randomNum}`;
+  let profileName = '';
+  let isUnique = false;
+  let attempts = 0;
+  const MAX_ATTEMPTS = 10;
 
-//     const existingProfile = await prisma.user.findUnique({
-//       where: { profileName },
-//     });
+  while (!isUnique && attempts < MAX_ATTEMPTS) {
+    const randomNum = crypto.randomInt(1000, 9999);
+    profileName = `${formattedFirst}-${formattedLast}-${randomNum}`;
 
-//     if (!existingProfile) {
-//       isUnique = true;
-//     }
+    // ✅ Prisma 8: PascalCase model, `.where()` chain + `.first()` terminal
+    const existingProfile = await db.orm.public.User
+      .where({ profileName })
+      .first();
 
-//     attempts++;
-//   }
+    if (!existingProfile) {
+      isUnique = true;
+    }
 
-//   if (!isUnique) {
-//     throw new Error('Failed to generate a unique profile name after multiple attempts.');
-//   }
+    attempts++;
+  }
 
-//   return profileName;
-// }
+  if (!isUnique) {
+    throw new Error('Failed to generate a unique profile name after multiple attempts.');
+  }
+
+  return profileName;
+}

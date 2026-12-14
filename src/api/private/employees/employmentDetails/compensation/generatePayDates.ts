@@ -1,355 +1,358 @@
-// // generatePayDates.ts - Fixed version with proper employment end date handling
+// generatePayDates.ts - Fixed version with proper employment end date handling
 
-// import { PaySchedule, WageSystem } from '@prisma/client';
-// import { getPrisma } from 'src/db/prisma.service';
-// import { getEmployeeEmploymentTypeDates } from '../../utils/getEmployeEmploymentTypeDates';
-// import { BranchHolidayUtil } from '../../../branch/Manager/holiday/holiday';
-// import {
-//   normalizeToMidnight,
-//   normalizeToEndOfDay,
-//   getEndOfPeriod,
-//   getNextPeriodStart,
-//   validatePeriodOverlap,
-// } from './util/dateNormalization';
-// import {
-//   calculateSalaryPeriods,
-//   generateSalaryPayDates,
-//   PayPeriod,
-// } from './util/salaryPayDates.util';
-// import { calculateHourlyPeriods, generateHourlyPayDates } from './util/hourlyPayDates.util';
+import { db } from '../../../../../prisma/db'; // ✅ Added direct db import (adjust ../ if depth differs)
+import { and, or } from '@prisma/orm-postgres/orm-client';
+import { randomUUID } from 'node:crypto';
 
-// // Default max years for permanent employees (no end date)
-// const DEFAULT_MAX_YEARS = 5;
+import { getEmployeeEmploymentTypeDates } from '../../utils/getEmployeEmploymentTypeDates';
+import { BranchHolidayUtil } from '../../../branch/Manager/holiday/holiday';
+import {
+  normalizeToMidnight,
+  normalizeToEndOfDay,
+  getEndOfPeriod,
+  getNextPeriodStart,
+  validatePeriodOverlap,
+} from './util/dateNormalization';
+import {
+  calculateSalaryPeriods,
+  generateSalaryPayDates,
+  type PayPeriod,
+} from './util/salaryPayDates.util';
+import { calculateHourlyPeriods, generateHourlyPayDates } from './util/hourlyPayDates.util';
+import type { PaySchedule, WageSystem } from 'src/zod';
 
-// export async function generatePayDates(
-//   employeeId: string,
-//   paySchedule: PaySchedule,
-//   payDataId: string,
-//   branchWeekends: {
-//     weekDay: { id: string; name: string };
-//     isWeekend: boolean;
-//   }[],
-//   wageSystem: WageSystem,
-//   branchId: string,
+// Default max years for permanent employees (no end date)
+const DEFAULT_MAX_YEARS = 5;
 
-//   // timezone: string,
-//   maxYears: number = DEFAULT_MAX_YEARS,
-// ) {
-//   const startTime = Date.now();
+export async function generatePayDates(
+  employeeId: string,
+  paySchedule: PaySchedule,
+  payDataId: string,
+  branchWeekends: Array<{ weekDay: { id: string; name: string } | null; isWeekend: boolean }>,
+  wageSystem: WageSystem,
+  branchId: string,
 
-//   try {
-//     const prisma = await getPrisma();
-//     const startDate = normalizeToMidnight(new Date());
+  // timezone: string,
+  maxYears: number = DEFAULT_MAX_YEARS,
+) {
+  const startTime = Date.now();
 
-//     const employeeEndDate = await getEmployeeEmploymentTypeDates(employeeId);
+  try {
+   
+    const startDate = normalizeToMidnight(new Date());
 
-//     // Calculate max allowed date (current date + maxYears)
-//     const maxAllowedDate = new Date(startDate);
-//     maxAllowedDate.setFullYear(maxAllowedDate.getFullYear() + maxYears);
-//     const maxAllowedEndDate = normalizeToEndOfDay(maxAllowedDate);
+    const employeeEndDate = await getEmployeeEmploymentTypeDates(employeeId);
 
-//     // Determine final end date - priority: employment end date (capped at maxYears) or maxYears
-//     let endDate: Date;
+    // Calculate max allowed date (current date + maxYears)
+    const maxAllowedDate = new Date(startDate);
+    maxAllowedDate.setFullYear(maxAllowedDate.getFullYear() + maxYears);
+    const maxAllowedEndDate = normalizeToEndOfDay(maxAllowedDate);
 
-//     if (employeeEndDate?.endBy) {
-//       const employmentEnd = normalizeToEndOfDay(new Date(employeeEndDate.endBy));
+    // Determine final end date - priority: employment end date (capped at maxYears) or maxYears
+    let endDate: Date;
 
-//       if (employmentEnd > maxAllowedEndDate) {
-//         const yearsUntilEnd =
-//           (employmentEnd.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24 * 365.25);
-//         console.warn(
-//           `⚠️ [generatePayDates] Employment end date (${employmentEnd.toISOString()}) exceeds max allowed (${maxAllowedEndDate.toISOString()}). Capping at ${maxYears} years.`,
-//           {
-//             employmentEndYears: yearsUntilEnd.toFixed(1),
-//             maxYears,
-//           },
-//         );
-//         endDate = maxAllowedEndDate;
-//       } else {
-//         endDate = employmentEnd;
-//       }
-//     } else {
-//       // No employment end date (permanent employee) - use max years
-//       endDate = maxAllowedEndDate;
-//     }
+    if (employeeEndDate?.endBy) {
+      const employmentEnd = normalizeToEndOfDay(new Date(employeeEndDate.endBy));
 
-//     const totalDays = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
-//     const totalYears = totalDays / 365.25;
+      if (employmentEnd > maxAllowedEndDate) {
+        const yearsUntilEnd =
+          (employmentEnd.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24 * 365.25);
+        console.warn(
+          `⚠️ [generatePayDates] Employment end date (${employmentEnd.toISOString()}) exceeds max allowed (${maxAllowedEndDate.toISOString()}). Capping at ${maxYears} years.`,
+          {
+            employmentEndYears: yearsUntilEnd.toFixed(1),
+            maxYears,
+          },
+        );
+        endDate = maxAllowedEndDate;
+      } else {
+        endDate = employmentEnd;
+      }
+    } else {
+      // No employment end date (permanent employee) - use max years
+      endDate = maxAllowedEndDate;
+    }
 
-//     const branchHolidays = await BranchHolidayUtil.getBranchHolidays(branchId);
+    const totalDays = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+    const totalYears = totalDays / 365.25;
 
-//     const existingPayDates = await prisma.payDate.findMany({
-//       where: { employeeId },
-//       orderBy: { endsOn: 'desc' },
-//       take: 1,
-//     });
+    const branchHolidays = await BranchHolidayUtil.getBranchHolidays(branchId);
 
-//     let periodStartDate: Date;
-//     const periodEndDate: Date = endDate;
+    const existingPayDates = await db.orm.public.PayDate
+  .where({ employeeId })
+  .orderBy((p) => p.endsOn.desc())
+  .limit(1)
+  .all();
 
-//     if (existingPayDates.length > 0) {
-//       const lastEndDate = existingPayDates[0].endsOn;
+    let periodStartDate: Date;
+    const periodEndDate: Date = endDate;
 
-//       if (lastEndDate >= startDate) {
-//         console.warn(
-//           `⚠️ [generatePayDates] Last period end date (${lastEndDate.toISOString()}) is >= start date (${startDate.toISOString()}). Deleting unused pay dates...`,
-//         );
+    if (existingPayDates.length > 0) {
+      const lastEndDate = existingPayDates[0].endsOn;
 
-//         await deleteUnusedPayDates(employeeId);
+      if (lastEndDate >= startDate) {
+        console.warn(
+          `⚠️ [generatePayDates] Last period end date (${lastEndDate.toISOString()}) is >= start date (${startDate.toISOString()}). Deleting unused pay dates...`,
+        );
 
-//         const remainingPayDates = await prisma.payDate.findMany({
-//           where: { employeeId },
-//           orderBy: { endsOn: 'desc' },
-//           take: 1,
-//         });
+        await deleteUnusedPayDates(employeeId);
 
-//         if (remainingPayDates.length > 0) {
-//           periodStartDate = getNextPeriodStart(remainingPayDates[0].endsOn);
-//         } else {
-//           periodStartDate = startDate;
-//         }
-//       } else {
-//         periodStartDate = getNextPeriodStart(lastEndDate);
-//       }
-//     } else {
-//       console.warn(
-//         `⚠️ [generatePayDates] No existing pay dates. Using start date: ${startDate.toISOString()}`,
-//       );
-//       periodStartDate = startDate;
-//     }
+        const remainingPayDates = await db.orm.public.PayDate
+  .where({ employeeId })
+  .orderBy((p) => p.endsOn.desc())
+  .limit(1)
+  .all();
 
-//     if (periodStartDate > endDate) {
-//       return { count: 0 };
-//     }
+        if (remainingPayDates.length > 0) {
+          periodStartDate = getNextPeriodStart(remainingPayDates[0].endsOn);
+        } else {
+          periodStartDate = startDate;
+        }
+      } else {
+        periodStartDate = getNextPeriodStart(lastEndDate);
+      }
+    } else {
+      console.warn(
+        `⚠️ [generatePayDates] No existing pay dates. Using start date: ${startDate.toISOString()}`,
+      );
+      periodStartDate = startDate;
+    }
 
-//     const conflictingDates = await prisma.payDate.findFirst({
-//       where: {
-//         employeeId,
-//         status: 'FUTURE',
-//         OR: [{ startsOn: { lte: endDate }, endsOn: { gte: periodStartDate } }],
-//       },
-//     });
+    if (periodStartDate > endDate) {
+      return { count: 0 };
+    }
 
-//     if (conflictingDates) {
-//       console.error(`❌ [generatePayDates] Pay date conflict detected:`, {
-//         conflictingPayDate: {
-//           id: conflictingDates.id,
-//           startsOn: conflictingDates.startsOn,
-//           endsOn: conflictingDates.endsOn,
-//           status: conflictingDates.status,
-//         },
-//       });
-//       throw new Error('Pay date conflicts with existing periods');
-//     }
+const conflictingDates = await db.orm.public.PayDate
+  .where({
+    employeeId,
+    status: 'FUTURE',
+  })
+  .where((p) =>
+    or(
+      and(
+        p.startsOn.lte(endDate),
+        p.endsOn.gte(periodStartDate),
+      ),
+    ),
+  )
+  .first();
 
-//     // Extract weekend day names for easier checking
-//     const weekendDayNames = branchWeekends
-//       .filter((w) => w.isWeekend === true)
-//       .map((w) => w.weekDay.name.toUpperCase());
+    if (conflictingDates) {
+      console.error(`❌ [generatePayDates] Pay date conflict detected:`, {
+        conflictingPayDate: {
+          id: conflictingDates.id,
+          startsOn: conflictingDates.startsOn,
+          endsOn: conflictingDates.endsOn,
+          status: conflictingDates.status,
+        },
+      });
+      throw new Error('Pay date conflicts with existing periods');
+    }
 
-//     const holidayDates = branchHolidays.branchAssociatedHolidays.map((h) =>
-//       normalizeToMidnight(new Date(h.date)).toISOString(),
-//     );
+    // Extract weekend day names for easier checking
+    const weekendDayNames = branchWeekends
+      .filter((w) => w.isWeekend === true)
+      .map((w) => w.weekDay.name.toUpperCase());
 
-//     // Generate payment dates based on wage system
-//     let payDates: Date[];
-//     let periods: PayPeriod[];
+    const holidayDates = branchHolidays.branchAssociatedHolidays.map((h) =>
+      normalizeToMidnight(new Date(h.date)).toISOString(),
+    );
 
-//     try {
-//       if (wageSystem === 'SALARY') {
-//         payDates = generateSalaryPayDates(
-//           paySchedule,
-//           periodStartDate,
-//           periodEndDate,
-//           weekendDayNames,
-//           holidayDates,
-//         );
+    // Generate payment dates based on wage system
+    let payDates: Date[];
+    let periods: PayPeriod[];
 
-//         periods = calculateSalaryPeriods(payDates, periodStartDate, periodEndDate);
-//       } else {
-//         payDates = generateHourlyPayDates(
-//           paySchedule,
-//           periodStartDate,
-//           periodEndDate,
-//           weekendDayNames,
-//           holidayDates,
-//         );
+    try {
+      if (wageSystem === 'SALARY') {
+        payDates = generateSalaryPayDates(
+          paySchedule,
+          periodStartDate,
+          periodEndDate,
+          weekendDayNames,
+          holidayDates,
+        );
 
-//         periods = calculateHourlyPeriods(payDates, periodStartDate);
-//       }
+        periods = calculateSalaryPeriods(payDates, periodStartDate, periodEndDate);
+      } else {
+        payDates = generateHourlyPayDates(
+          paySchedule,
+          periodStartDate,
+          periodEndDate,
+          weekendDayNames,
+          holidayDates,
+        );
 
-//       validatePeriodOverlap(periods);
-//     } catch (error) {
-//       console.error(`❌ [generatePayDates] Error generating pay dates:`, {
-//         error: error,
+        periods = calculateHourlyPeriods(payDates, periodStartDate);
+      }
 
-//         wageSystem,
-//         payScheduleId: paySchedule.id,
-//         periodStartDate: periodStartDate.toISOString(),
-//         periodEndDate: periodEndDate.toISOString(),
-//       });
-//       throw new Error(
-//         `Failed to generate pay dates: ${error instanceof Error ? error.message : 'Unknown error'}`,
-//       );
-//     }
+      validatePeriodOverlap(periods);
+    } catch (error) {
+      console.error(`❌ [generatePayDates] Error generating pay dates:`, {
+        error: error,
 
-//     if (periods.length === 0) {
-//       console.warn(`⚠️ [generatePayDates] No periods generated for employee ${employeeId}`);
-//       return { count: 0 };
-//     }
+        wageSystem,
+        payScheduleId: paySchedule.id,
+        periodStartDate: periodStartDate.toISOString(),
+        periodEndDate: periodEndDate.toISOString(),
+      });
+      throw new Error(
+        `Failed to generate pay dates: ${error instanceof Error ? error.message : 'Unknown error'}`,
+      );
+    }
 
-//     const payDateData = periods.map((period, index) => {
-//       return {
-//         employeeId,
-//         payDataId,
-//         startsOn: period.startsOn,
-//         endsOn: period.endsOn,
+    if (periods.length === 0) {
+      console.warn(`⚠️ [generatePayDates] No periods generated for employee ${employeeId}`);
+      return { count: 0 };
+    }
 
-//         status: 'FUTURE' as const,
-//       };
-//     });
+    const payDateData = periods.map((period, index) => {
+      return {
+        employeeId,
+        payDataId,
+        startsOn: period.startsOn,
+        endsOn: period.endsOn,
 
-//     try {
-//       const batchSize = 100;
-//       let totalCreated = 0;
-//       const totalBatches = Math.ceil(payDateData.length / batchSize);
+        status: 'FUTURE' as const,
+      };
+    });
 
-//       for (let i = 0; i < payDateData.length; i += batchSize) {
-//         const batchNumber = Math.floor(i / batchSize) + 1;
-//         const batchStartTime = Date.now();
-//         const batch = payDateData.slice(i, i + batchSize);
+    try {
+      const batchSize = 100;
+      let totalCreated = 0;
+      const totalBatches = Math.ceil(payDateData.length / batchSize);
 
-//         const result = await prisma.payDate.createMany({
-//           data: batch,
-//           skipDuplicates: true,
-//         });
+for (let i = 0; i < payDateData.length; i += batchSize) {
+  const batchNumber = Math.floor(i / batchSize) + 1;
+  const batchStartTime = Date.now();
+  const batch = payDateData.slice(i, i + batchSize).map((row) => ({
+    ...row,
+    id: randomUUID(),
+    updatedAt: new Date(),
+  }));
 
-//         totalCreated += result.count;
+  const result = await db.orm.public.PayDate.createAndCount(
+    batch,
+    { onConflict: 'skip' },
+  );
 
-//         const batchDuration = Date.now() - batchStartTime;
-//       }
+  totalCreated += result; // result is already a number
 
-//       const totalDuration = Date.now() - startTime;
+  const batchDuration = Date.now() - batchStartTime;
+}
+      const totalDuration = Date.now() - startTime;
 
-//       return { count: totalCreated };
-//     } catch (error) {
-//       console.error(`❌ [generatePayDates] Error creating pay date records:`, {
-//         error: error,
+      return { count: totalCreated };
+    } catch (error) {
+      console.error(`❌ [generatePayDates] Error creating pay date records:`, {
+        error: error,
 
-//         employeeId,
-//         payDataId,
-//         periodsCount: periods.length,
-//       });
+        employeeId,
+        payDataId,
+        periodsCount: periods.length,
+      });
 
-//       // Log the specific data that failed
-//       if (error instanceof Error && error.message.includes('Unique constraint')) {
-//         console.error(
-//           `❌ [generatePayDates] Duplicate pay date detected for employee ${employeeId}`,
-//         );
+      // Log the specific data that failed
+      if (error instanceof Error && error.message.includes('Unique constraint')) {
+        console.error(
+          `❌ [generatePayDates] Duplicate pay date detected for employee ${employeeId}`,
+        );
 
-//         const existingDates = await prisma.payDate.findMany({
-//           where: { employeeId },
-//           select: { startsOn: true, endsOn: true },
-//           orderBy: { startsOn: 'asc' },
-//         });
+        const existingDates = await db.orm.public.PayDate
+  .where({ employeeId })
+  .select('startsOn', 'endsOn')
+  .orderBy((p) => p.startsOn.asc())
+  .all();
 
-//         console.error(`📊 [generatePayDates] Existing pay dates for employee ${employeeId}:`, {
-//           count: existingDates.length,
-//           periods: existingDates.map((d) => ({
-//             startsOn: d.startsOn.toISOString(),
-//             endsOn: d.endsOn.toISOString(),
-//           })),
-//         });
+        console.error(`📊 [generatePayDates] Existing pay dates for employee ${employeeId}:`, {
+          count: existingDates.length,
+          periods: existingDates.map((d) => ({
+            startsOn: d.startsOn.toISOString(),
+            endsOn: d.endsOn.toISOString(),
+          })),
+        });
 
-//         // Try to identify which new period conflicts
-//         const conflictingPeriod = periods.find((period) =>
-//           existingDates.some(
-//             (existing) => existing.startsOn <= period.endsOn && existing.endsOn >= period.startsOn,
-//           ),
-//         );
+        // Try to identify which new period conflicts
+        const conflictingPeriod = periods.find((period) =>
+          existingDates.some(
+            (existing) => existing.startsOn <= period.endsOn && existing.endsOn >= period.startsOn,
+          ),
+        );
 
-//         if (conflictingPeriod) {
-//           console.error(`🔴 [generatePayDates] Conflicting period detected:`, {
-//             startsOn: conflictingPeriod.startsOn.toISOString(),
-//             endsOn: conflictingPeriod.endsOn.toISOString(),
-//           });
-//         }
-//       }
+        if (conflictingPeriod) {
+          console.error(`🔴 [generatePayDates] Conflicting period detected:`, {
+            startsOn: conflictingPeriod.startsOn.toISOString(),
+            endsOn: conflictingPeriod.endsOn.toISOString(),
+          });
+        }
+      }
 
-//       throw new Error(
-//         `Failed to create pay date records: ${
-//           error instanceof Error ? error.message : 'Unknown error'
-//         }`,
-//       );
-//     }
-//   } catch (error) {
-//     const totalDuration = Date.now() - startTime;
-//     console.error(`🔥 [generatePayDates] Fatal error after ${totalDuration}ms:`, {
-//       error: error,
-//       employeeId,
-//       payDataId,
-//       branchId,
-//       wageSystem,
-//     });
-//     throw error;
-//   }
-// }
+      throw new Error(
+        `Failed to create pay date records: ${
+          error instanceof Error ? error.message : 'Unknown error'
+        }`,
+      );
+    }
+  } catch (error) {
+    const totalDuration = Date.now() - startTime;
+    console.error(`🔥 [generatePayDates] Fatal error after ${totalDuration}ms:`, {
+      error: error,
+      employeeId,
+      payDataId,
+      branchId,
+      wageSystem,
+    });
+    throw error;
+  }
+}
 
-// export async function deleteUnusedPayDates(employeeId: string) {
-//   const startTime = Date.now();
-//   const prisma = await getPrisma();
-//   try {
-//     const unusedPayDates = await prisma.payDate.findMany({
-//       where: {
-//         employeeId,
-//         status: 'FUTURE',
-//         ActualShift: {
-//           none: {},
-//         },
-//       },
-//       include: {
-//         ActualShift: true,
-//       },
-//     });
+export async function deleteUnusedPayDates(employeeId: string) {
+  const startTime = Date.now();
 
-//     const unusedPayDateIds = unusedPayDates.map((payDate) => payDate.id);
+  try {
+   const unusedPayDates = await db.orm.public.PayDate
+  .where({
+    employeeId,
+    status: 'FUTURE',
+  })
+  .where((p) => p.actualShifts.none())
+  .include('actualShifts', (a) => a)
+  .all();
+    const unusedPayDateIds = unusedPayDates.map((payDate) => payDate.id);
 
-//     if (unusedPayDateIds.length === 0) {
-//       return { count: 0 };
-//     }
+    if (unusedPayDateIds.length === 0) {
+      return { count: 0 };
+    }
 
-//     // Delete in batches to avoid overwhelming the database
-//     const batchSize = 50;
-//     let totalDeleted = 0;
-//     const totalBatches = Math.ceil(unusedPayDateIds.length / batchSize);
+    // Delete in batches to avoid overwhelming the database
+    const batchSize = 50;
+    let totalDeleted = 0;
+    const totalBatches = Math.ceil(unusedPayDateIds.length / batchSize);
 
-//     for (let i = 0; i < unusedPayDateIds.length; i += batchSize) {
-//       const batchNumber = Math.floor(i / batchSize) + 1;
-//       const batchStartTime = Date.now();
-//       const batchIds = unusedPayDateIds.slice(i, i + batchSize);
+ for (let i = 0; i < unusedPayDateIds.length; i += batchSize) {
+  const batchNumber = Math.floor(i / batchSize) + 1;
+  const batchStartTime = Date.now();
+  const batchIds = unusedPayDateIds.slice(i, i + batchSize);
 
-//       const result = await prisma.payDate.deleteMany({
-//         where: {
-//           id: { in: batchIds },
-//         },
-//       });
+  const result = await db.orm.public.PayDate
+    .where((p) => p.id.in(batchIds))
+    .deleteAndCount();
 
-//       totalDeleted += result.count;
+  totalDeleted += result; // result is a plain number, not { count }
 
-//       const batchDuration = Date.now() - batchStartTime;
-//     }
+  const batchDuration = Date.now() - batchStartTime;
+}
 
-//     return { count: totalDeleted };
-//   } catch (error) {
-//     const totalDuration = Date.now() - startTime;
-//     console.error(`❌ [deleteUnusedPayDates] Error after ${totalDuration}ms:`, {
-//       error: error,
-//       employeeId,
-//     });
-//     throw new Error(
-//       `Failed to delete unused pay dates: ${
-//         error instanceof Error ? error.message : 'Unknown error'
-//       }`,
-//     );
-//   }
-// }
+    return { count: totalDeleted };
+  } catch (error) {
+    const totalDuration = Date.now() - startTime;
+    console.error(`❌ [deleteUnusedPayDates] Error after ${totalDuration}ms:`, {
+      error: error,
+      employeeId,
+    });
+    throw new Error(
+      `Failed to delete unused pay dates: ${
+        error instanceof Error ? error.message : 'Unknown error'
+      }`,
+    );
+  }
+}

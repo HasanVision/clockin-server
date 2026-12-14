@@ -1,3 +1,4 @@
+import { db }  from '../../../prisma/db'
 // import { getPrisma } from 'src/db/prisma.service';
 
 // /**
@@ -99,35 +100,25 @@
 //   }
 // }
 // // utils/manager.ts
-// export async function getBranchManagers(
-//   branchId: string,
-// ): Promise<{ id: string; userId: string }[]> {
-//   const prisma = await getPrisma();
+export async function getBranchManagers(
+  branchId: string,
+): Promise<{ id: string; userId: string }[]> {
+  return await db.orm.public.Employee
+    .where({ branchId })
+    .where((e) =>
+      e.profile.some((p) => p.profileRole.in(['MANAGER', 'OWNER'])),
+    )
+    .select('id')
+    .include('profile', (p) => p.select('userId'))
+    .all()
+    .then((employees) =>
+      employees.map((emp) => ({
+        id: emp.id,
+        userId: emp.profile!.userId,
+      })),
+    );
+}
 
-//   return await prisma.employee
-//     .findMany({
-//       where: {
-//         branchId,
-//         profile: {
-//           profileRole: { in: ['MANAGER', 'OWNER'] },
-//         },
-//       },
-//       select: {
-//         id: true,
-//         profile: {
-//           select: {
-//             userId: true,
-//           },
-//         },
-//       },
-//     })
-//     .then((employees) =>
-//       employees.map((emp) => ({
-//         id: emp.id,
-//         userId: emp.profile.userId,
-//       })),
-//     );
-// }
 // export async function getBranchManagerName(
 //   managerId: string,
 //   profileId: string,
@@ -160,29 +151,25 @@
 //   }
 // }
 
-// export async function getManagerId(profileId: string): Promise<string> {
-//   try {
-//     const prisma = await getPrisma();
+export async function getManagerId(profileId: string): Promise<string> {
+  try {
+    // ✅ Prisma 8: PascalCase model, fluent .where() → .select() → .first()
+    const manager = await db.orm.public.BranchManager
+      .where({ profileId })
+      .select('id')
+      .first();
 
-//     const manager = await prisma.branchManager.findFirst({
-//       where: {
-//         profileId,
-//       },
-//       select: {
-//         id: true,
-//       },
-//     });
+    if (!manager) {
+      throw new Error(`Manager not found for and profile ${profileId}`);
+    }
 
-//     if (!manager) {
-//       throw new Error(`Manager not found for  and profile ${profileId}`);
-//     }
+    return manager.id;
+  } catch (error) {
+    console.error('Error retrieving manager ID:', error);
+    throw error;
+  }
+}
 
-//     return manager.id;
-//   } catch (error) {
-//     console.error('Error retrieving manager ID:', error);
-//     throw error;
-//   }
-// }
 
 // // export async function getEmployeeManagersIds(
 // //   employeeId: string
